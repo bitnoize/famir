@@ -44,6 +44,6 @@
     "@famir/common": "*",
     "@famir/domain": "*",
     "@famir/http-tools": "*",
-    "redis": "^6.3.0"
+    "redis": "^6.4.0"
   }
 }

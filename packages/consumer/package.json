@@ -40,7 +40,7 @@
   "dependencies": {
     "@famir/common": "*",
     "@famir/domain": "*",
-    "bullmq": "^5.81.5"
+    "bullmq": "^5.81.6"
   },
   "peerDependencies": {
     "ioredis": "^5.11.1"
