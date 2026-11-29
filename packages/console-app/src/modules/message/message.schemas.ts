@@ -1,10 +1,5 @@
 import { JSONSchemaType, customIdentSchema, randomIdentSchema } from '@famir/common'
-import {
-  ClearMessagesArgs,
-  DeleteMessageArgs,
-  ListMessagesArgs,
-  ReadMessageArgs,
-} from './message.js'
+import { DeleteMessageArgs, ListMessagesArgs, ReadMessageArgs } from './message.js'
 
 /**
  * @category Message
@@ -57,36 +52,23 @@ export const deleteMessageArgsSchema: JSONSchemaType<DeleteMessageArgs> = {
  */
 export const listMessagesArgsSchema: JSONSchemaType<ListMessagesArgs> = {
   type: 'object',
-  required: ['_', 'limit'],
+  required: ['_', 'offset', 'limit'],
   properties: {
     _: {
       type: 'array',
       items: [customIdentSchema],
       minItems: 1,
       maxItems: 1,
+    },
+    offset: {
+      type: 'integer',
+      minimum: 0,
+      maximum: 1_000_000,
     },
     limit: {
       type: 'integer',
       minimum: 1,
-      maximum: 1000_000,
-    },
-  },
-  additionalProperties: false,
-} as const
-
-/**
- * @category Message
- * @internal
- */
-export const clearMessagesArgsSchema: JSONSchemaType<ClearMessagesArgs> = {
-  type: 'object',
-  required: ['_'],
-  properties: {
-    _: {
-      type: 'array',
-      items: [customIdentSchema],
-      minItems: 1,
-      maxItems: 1,
+      maximum: 1000,
     },
   },
   additionalProperties: false,

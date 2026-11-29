@@ -74,8 +74,8 @@ export class SessionService {
   /**
    * Lists campaign session history.
    */
-  async list(data: { campaignId: string; limit: number }): Promise<SessionModel[]> {
-    const sessions = await this.sessionRepository.list(data.campaignId, data.limit)
+  async list(data: { campaignId: string; offset: number; limit: number }): Promise<SessionModel[]> {
+    const sessions = await this.sessionRepository.list(data.campaignId, data.offset, data.limit)
 
     if (!sessions) {
       throw ReplServerError.notFound(`Campaign not found`)

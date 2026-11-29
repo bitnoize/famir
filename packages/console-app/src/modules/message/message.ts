@@ -23,13 +23,6 @@ export interface DeleteMessageArgs {
  */
 export interface ListMessagesArgs {
   _: [string]
+  offset: number
   limit: number
-}
-
-/**
- * @category Message
- * @internal
- */
-export interface ClearMessagesArgs {
-  _: [string]
 }

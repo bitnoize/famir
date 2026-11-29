@@ -51,5 +51,8 @@
   "allowScripts": {
     "msgpackr-extract": true,
     "node-libcurl": true
+  },
+  "dependencies": {
+    "node-libcurl": "^5.2.0"
   }
 }

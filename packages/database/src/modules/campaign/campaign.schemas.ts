@@ -6,7 +6,7 @@ import {
   secretSchema,
   timestampSchema,
 } from '@famir/common'
-import { RawCampaign, RawFullCampaign } from './campaign.functions.js'
+import { RawCampaign, RawCampaignLimiter } from './campaign.functions.js'
 
 /**
  * Validate a campaign mirror domain.
@@ -53,16 +53,6 @@ export const campaignSessionCookieNameSchema: JSONSchemaType<string> = {
 } as const
 
 /**
- * Validate campaign session cookie names.
- *
- * @category Campaign
- */
-export const campaignSessionCookieNamesSchema: JSONSchemaType<string[]> = {
-  type: 'array',
-  items: campaignSessionCookieNameSchema,
-} as const
-
-/**
  * Validate a campaign session expire TTL.
  *
  * @category Campaign
@@ -96,6 +86,50 @@ export const campaignMessageExpireSchema: JSONSchemaType<number> = {
 } as const
 
 /**
+ * Validate a campaign limiter burst.
+ *
+ * @category Campaign
+ */
+export const campaignLimiterBurstSchema: JSONSchemaType<number> = {
+  type: 'integer',
+  minimum: 1,
+  maximum: 1000,
+} as const
+
+/**
+ * Validate a campaign limiter rate.
+ *
+ * @category Campaign
+ */
+export const campaignLimiterRateSchema: JSONSchemaType<number> = {
+  type: 'integer',
+  minimum: 1,
+  maximum: 1000,
+} as const
+
+/**
+ * Validate a campaign limiter cost.
+ *
+ * @category Campaign
+ */
+export const campaignLimiterCostSchema: JSONSchemaType<number> = {
+  type: 'number',
+  minimum: 0.001,
+  maximum: 1000,
+} as const
+
+/**
+ * Validate a campaign limiter tokens.
+ *
+ * @category Campaign
+ */
+export const campaignLimiterTokensSchema: JSONSchemaType<number> = {
+  type: 'number',
+  minimum: 0,
+  maximum: 1000,
+} as const
+
+/**
  * Validate a campaign flag.
  *
  * @category Campaign
@@ -121,39 +155,15 @@ export const rawCampaignSchema: JSONSchemaType<RawCampaign> = {
   required: [
     'campaign_id',
     'mirror_domain',
-    'is_locked',
-    'session_count',
-    'message_count',
-    'created_at',
-  ],
-  properties: {
-    campaign_id: customIdentSchema,
-    mirror_domain: campaignMirrorDomainSchema,
-    is_locked: booleanSchema,
-    session_count: counterSchema,
-    message_count: counterSchema,
-    created_at: timestampSchema,
-  },
-  additionalProperties: false,
-} as const
-
-/**
- * @category Campaign
- * @internal
- */
-export const rawFullCampaignSchema: JSONSchemaType<RawFullCampaign> = {
-  type: 'object',
-  required: [
-    'campaign_id',
-    'mirror_domain',
     'description',
     'crypt_secret',
     'upgrade_session_path',
     'session_cookie_name',
-    'session_cookie_names',
     'session_expire',
     'new_session_expire',
     'message_expire',
+    'limiter_burst',
+    'limiter_rate',
     'is_locked',
     'flags',
     'proxy_index',
@@ -173,10 +183,11 @@ export const rawFullCampaignSchema: JSONSchemaType<RawFullCampaign> = {
     crypt_secret: secretSchema,
     upgrade_session_path: campaignUpgradeSessionPathSchema,
     session_cookie_name: campaignSessionCookieNameSchema,
-    session_cookie_names: campaignSessionCookieNamesSchema,
     session_expire: campaignSessionExpireSchema,
     new_session_expire: campaignNewSessionExpireSchema,
     message_expire: campaignMessageExpireSchema,
+    limiter_burst: campaignLimiterBurstSchema,
+    limiter_rate: campaignLimiterRateSchema,
     is_locked: booleanSchema,
     flags: campaignFlagsSchema,
     proxy_index: counterSchema,
@@ -188,6 +199,22 @@ export const rawFullCampaignSchema: JSONSchemaType<RawFullCampaign> = {
     message_count: counterSchema,
     message_history: counterSchema,
     created_at: timestampSchema,
+  },
+  additionalProperties: false,
+} as const
+
+/**
+ * @category Campaign
+ * @internal
+ */
+export const rawCampaignLimiterSchema: JSONSchemaType<RawCampaignLimiter> = {
+  type: 'object',
+  required: ['is_allowed', 'tokens', 'ts', 'retry_after'],
+  properties: {
+    is_allowed: booleanSchema,
+    tokens: campaignLimiterTokensSchema,
+    ts: timestampSchema,
+    retry_after: counterSchema,
   },
   additionalProperties: false,
 } as const

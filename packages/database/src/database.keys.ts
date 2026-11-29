@@ -1,8 +1,6 @@
 /**
  * Helper function to build a Redis key by joining parts with a colon.
  *
- * It is important that the parts do not contain the ':' separator symbol.
- *
  * @param args - The parts of the key.
  * @returns The colon-separated key string.
  */
@@ -20,6 +18,16 @@ const buildKey = (...args: string[]): string => {
  */
 export const campaignKey = (prefix: string, campaignId: string) => {
   return buildKey(prefix, 'campaign', campaignId)
+}
+
+/**
+ * Key for a campaign request limiter.
+ *
+ * @category Campaign
+ * @internal
+ */
+export const campaignLimiterKey = (prefix: string, campaignId: string, identity: string) => {
+  return buildKey(prefix, 'campaign-limiter', campaignId, identity)
 }
 
 /**

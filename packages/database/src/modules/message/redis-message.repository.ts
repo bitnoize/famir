@@ -13,8 +13,8 @@ import {
   HttpMethod,
   HttpPayload,
   HttpType,
-  LOGGER,
   Logger,
+  LOGGER,
   MESSAGE_REPOSITORY,
   MessageModel,
   MessageRepository,
@@ -97,7 +97,7 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
     finishTime: number
   ): Promise<void> {
     try {
-      const statusReply = await this.connection.message.create_message(
+      const statusReply = await this.connection.famir.create_message(
         this.options.prefix,
         campaignId,
         messageId,
@@ -117,23 +117,10 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
         this.encodeJson(errors),
         analyze,
         startTime,
-        finishTime,
-        Date.now()
+        finishTime
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database create message`, {
-        data: {
-          message: {
-            campaignId,
-            messageId,
-            proxyId,
-            targetId,
-            sessionId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -144,6 +131,20 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
           proxyId,
           targetId,
           sessionId,
+          type,
+          method,
+          url,
+          requestHeaders: `JSON object (${Object.keys(requestHeaders).length.toString()} keys)`,
+          requestBody: `Base64 data (${requestBody.length.toString()} bytes)`,
+          status,
+          responseHeaders: `JSON object (${Object.keys(responseHeaders).length.toString()} keys)`,
+          responseBody: `Base64 data (${responseBody.length.toString()} bytes)`,
+          connection: `JSON object (${Object.keys(connection).length.toString()} keys)`,
+          payload: `JSON object (${Object.keys(payload).length.toString()} keys)`,
+          errors: `JSON array (${errors.length.toString()} vals)`,
+          analyze,
+          startTime,
+          finishTime,
         },
       })
     }
@@ -157,7 +158,7 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
     sessionId: string
   ): Promise<void> {
     try {
-      const statusReply = await this.connection.message.create_dummy_message(
+      const statusReply = await this.connection.famir.create_dummy_message(
         this.options.prefix,
         campaignId,
         messageId,
@@ -167,18 +168,6 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database create dummy message`, {
-        data: {
-          message: {
-            campaignId,
-            messageId,
-            proxyId,
-            targetId,
-            sessionId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -196,7 +185,7 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
 
   async read(campaignId: string, messageId: string): Promise<MessageModel | null> {
     try {
-      const rawModel = await this.connection.message.read_message(
+      const rawModel = await this.connection.famir.read_message(
         this.options.prefix,
         campaignId,
         messageId
@@ -217,7 +206,7 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
 
   async readFull(campaignId: string, messageId: string): Promise<FullMessageModel | null> {
     try {
-      const rawModel = await this.connection.message.read_full_message(
+      const rawModel = await this.connection.famir.read_full_message(
         this.options.prefix,
         campaignId,
         messageId
@@ -238,22 +227,13 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
 
   async delete(campaignId: string, messageId: string): Promise<void> {
     try {
-      const statusReply = await this.connection.message.delete_message(
+      const statusReply = await this.connection.famir.delete_message(
         this.options.prefix,
         campaignId,
         messageId
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database delete message`, {
-        data: {
-          message: {
-            campaignId,
-            messageId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -266,11 +246,12 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
     }
   }
 
-  async list(campaignId: string, limit: number): Promise<MessageModel[] | null> {
+  async list(campaignId: string, offset: number, limit: number): Promise<MessageModel[] | null> {
     try {
-      const index = await this.connection.message.read_message_history(
+      const index = await this.connection.famir.read_message_history(
         this.options.prefix,
         campaignId,
+        offset,
         limit
       )
 
@@ -282,7 +263,7 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
 
       const rawCollection = await Promise.all(
         index.map((messageId) =>
-          this.connection.message.read_message(this.options.prefix, campaignId, messageId)
+          this.connection.famir.read_message(this.options.prefix, campaignId, messageId)
         )
       )
 
@@ -293,50 +274,8 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
         method: 'list',
         params: {
           campaignId,
-        },
-      })
-    }
-  }
-
-  async clear(campaignId: string): Promise<void> {
-    try {
-      const index = await this.connection.message.read_message_history(
-        this.options.prefix,
-        campaignId,
-        -1
-      )
-
-      if (index === null) {
-        throw DatabaseError.notFound(`Campaign not exists`)
-      }
-
-      this.validateArrayStringsReply(index)
-
-      if (index.length === 0) {
-        return
-      }
-
-      const statusReplies = await Promise.all(
-        index.map((messageId) =>
-          this.connection.message.delete_message(this.options.prefix, campaignId, messageId)
-        )
-      )
-
-      this.checkStatusReplies(statusReplies)
-
-      this.logger.info(`Database delete all messages`, {
-        data: {
-          campaign: {
-            campaignId,
-          },
-        },
-      })
-    } catch (error) {
-      throw DatabaseError.wrap(error, {
-        repository: this.repositoryName,
-        method: 'deleteAll',
-        params: {
-          campaignId,
+          offset,
+          limit,
         },
       })
     }

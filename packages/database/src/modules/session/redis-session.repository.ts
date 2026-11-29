@@ -5,8 +5,8 @@ import {
   DATABASE_CONNECTOR,
   DatabaseConnector,
   DatabaseError,
-  LOGGER,
   Logger,
+  LOGGER,
   SESSION_REPOSITORY,
   SessionModel,
   SessionRepository,
@@ -60,27 +60,12 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
 
     try {
       const [statusReply, rawModel] = await Promise.all([
-        this.connection.session.create_session(
-          this.options.prefix,
-          campaignId,
-          sessionId,
-          secret,
-          Date.now()
-        ),
+        this.connection.famir.create_session(this.options.prefix, campaignId, sessionId, secret),
 
-        this.connection.session.read_session(this.options.prefix, campaignId, sessionId),
+        this.connection.famir.read_session(this.options.prefix, campaignId, sessionId),
       ])
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database create session`, {
-        data: {
-          session: {
-            campaignId,
-            sessionId,
-          },
-        },
-      })
 
       return this.buildModelStrict(rawModel)
     } catch (error) {
@@ -90,6 +75,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
         params: {
           campaignId,
           sessionId,
+          secret: '********',
         },
       })
     }
@@ -97,7 +83,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
 
   async read(campaignId: string, sessionId: string): Promise<SessionModel | null> {
     try {
-      const rawModel = await this.connection.session.read_session(
+      const rawModel = await this.connection.famir.read_session(
         this.options.prefix,
         campaignId,
         sessionId
@@ -119,26 +105,12 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
   async auth(campaignId: string, sessionId: string): Promise<SessionModel> {
     try {
       const [statusReply, rawModel] = await Promise.all([
-        this.connection.session.auth_session(
-          this.options.prefix,
-          campaignId,
-          sessionId,
-          Date.now()
-        ),
+        this.connection.famir.auth_session(this.options.prefix, campaignId, sessionId),
 
-        this.connection.session.read_session(this.options.prefix, campaignId, sessionId),
+        this.connection.famir.read_session(this.options.prefix, campaignId, sessionId),
       ])
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database auth session`, {
-        data: {
-          session: {
-            campaignId,
-            sessionId,
-          },
-        },
-      })
 
       return this.buildModelStrict(rawModel)
     } catch (error) {
@@ -160,7 +132,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     secret: string
   ): Promise<void> {
     try {
-      const statusReply = await this.connection.session.upgrade_session(
+      const statusReply = await this.connection.famir.upgrade_session(
         this.options.prefix,
         campaignId,
         lureId,
@@ -169,16 +141,6 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database upgrade session`, {
-        data: {
-          session: {
-            campaignId,
-            lureId,
-            sessionId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -187,6 +149,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
           campaignId,
           lureId,
           sessionId,
+          secret: '********',
         },
       })
     }
@@ -194,22 +157,13 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
 
   async revoke(campaignId: string, sessionId: string): Promise<void> {
     try {
-      const statusReply = await this.connection.session.revoke_session(
+      const statusReply = await this.connection.famir.revoke_session(
         this.options.prefix,
         campaignId,
         sessionId
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database revoke session`, {
-        data: {
-          session: {
-            campaignId,
-            sessionId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -222,11 +176,12 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     }
   }
 
-  async list(campaignId: string, limit: number): Promise<SessionModel[] | null> {
+  async list(campaignId: string, offset: number, limit: number): Promise<SessionModel[] | null> {
     try {
-      const index = await this.connection.session.read_session_history(
+      const index = await this.connection.famir.read_session_history(
         this.options.prefix,
         campaignId,
+        offset,
         limit
       )
 
@@ -238,7 +193,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
 
       const rawCollection = await Promise.all(
         index.map((sessionId) =>
-          this.connection.session.read_session(this.options.prefix, campaignId, sessionId)
+          this.connection.famir.read_session(this.options.prefix, campaignId, sessionId)
         )
       )
 
@@ -249,6 +204,8 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
         method: 'list',
         params: {
           campaignId,
+          offset,
+          limit,
         },
       })
     }
@@ -293,9 +250,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     const model = this.buildModel(rawModel)
 
     if (!SessionModel.isNotNull(model)) {
-      throw new DatabaseError(`Session unexpected lost`, {
-        code: 'INTERNAL_ERROR',
-      })
+      throw DatabaseError.internalError(`Session unexpected lost`)
     }
 
     return model

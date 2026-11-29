@@ -75,32 +75,13 @@ export class MessageService {
   /**
    * Lists campaign message history.
    */
-  async list(data: { campaignId: string; limit: number }): Promise<MessageModel[]> {
-    const messages = await this.messageRepository.list(data.campaignId, data.limit)
+  async list(data: { campaignId: string; offset: number; limit: number }): Promise<MessageModel[]> {
+    const messages = await this.messageRepository.list(data.campaignId, data.offset, data.limit)
 
     if (!messages) {
       throw ReplServerError.notFound(`Campaign not found`)
     }
 
     return messages
-  }
-
-  /**
-   * Clears campaign message history.
-   */
-  async clear(data: { campaignId: string }): Promise<void> {
-    try {
-      await this.messageRepository.clear(data.campaignId)
-    } catch (error) {
-      if (error instanceof DatabaseError) {
-        if (error.isNotFound) {
-          throw ReplServerError.notFound(error.message)
-        }
-
-        throw ReplServerError.internalError(`Clear messages failed`, null, error)
-      }
-
-      throw error
-    }
   }
 }

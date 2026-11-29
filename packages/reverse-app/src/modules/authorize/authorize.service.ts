@@ -3,7 +3,6 @@ import {
   DatabaseError,
   EnabledLureModel,
   EnabledProxyModel,
-  FullRedirectorModel,
   HttpServerError,
   LURE_REPOSITORY,
   LureModel,
@@ -12,6 +11,7 @@ import {
   ProxyModel,
   ProxyRepository,
   REDIRECTOR_REPOSITORY,
+  RedirectorModel,
   RedirectorRepository,
   SESSION_REPOSITORY,
   SessionModel,
@@ -68,7 +68,9 @@ export class AuthorizeService {
     const proxy = await this.proxyRepository.read(data.campaignId, data.proxyId)
 
     if (!(proxy && ProxyModel.isEnabled(proxy))) {
-      throw HttpServerError.serviceUnavailable(`Service unavailable`)
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Proxy not found`,
+      })
     }
 
     return proxy
@@ -77,11 +79,13 @@ export class AuthorizeService {
   async readRedirector(data: {
     campaignId: string
     redirectorId: string
-  }): Promise<FullRedirectorModel> {
-    const redirector = await this.redirectorRepository.readFull(data.campaignId, data.redirectorId)
+  }): Promise<RedirectorModel> {
+    const redirector = await this.redirectorRepository.read(data.campaignId, data.redirectorId)
 
     if (!redirector) {
-      throw HttpServerError.serviceUnavailable(`Service unavailable`)
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Redirector not found`,
+      })
     }
 
     return redirector
@@ -103,7 +107,9 @@ export class AuthorizeService {
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
-          throw HttpServerError.serviceUnavailable(`Service unavailable`)
+          throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+            reason: `Campaign not found`,
+          })
         }
 
         throw HttpServerError.internalError(`Create session failed`, null, error)
@@ -119,7 +125,9 @@ export class AuthorizeService {
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
-          throw HttpServerError.serviceUnavailable(`Service unavailable`)
+          throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+            reason: `Session not found`,
+          })
         }
 
         if (error.isForbidden) {
@@ -151,7 +159,9 @@ export class AuthorizeService {
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
-          throw HttpServerError.serviceUnavailable(`Service unavailable`)
+          throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+            reason: `Session not found`,
+          })
         }
 
         if (error.isForbidden) {

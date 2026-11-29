@@ -167,7 +167,7 @@ export class SystemController extends BaseController {
 
     this.router.add<LoadDatabaseFunctionsArgs>(
       {
-        name: 'database-functions',
+        name: 'database-load-functions',
         description: `Loads all custom functions into the database.`,
         schemaName: 'console-load-database-functions-args',
         options: [

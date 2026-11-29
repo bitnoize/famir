@@ -88,9 +88,10 @@ export interface SessionRepository {
    * Sessions are ordered by auth time (newest first).
    *
    * @param campaignId - The ID of the campaign to list sessions for.
+   * @param offset - Offset on the number of records.
    * @param limit - Limit on the number of records.
    * @returns The array of session models, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string, limit: number): Promise<SessionModel[] | null>
+  list(campaignId: string, offset: number, limit: number): Promise<SessionModel[] | null>
 }

@@ -140,11 +140,18 @@ export class SessionController extends BaseController {
         schemaName: 'console-list-sessions-args',
         options: [
           {
+            name: 'offset',
+            description: `Offset on the number of records.`,
+            type: 'number',
+            alias: 'o',
+            default: 0,
+          },
+          {
             name: 'limit',
             description: `Limit on the number of records.`,
             type: 'number',
             alias: 'l',
-            default: 25,
+            default: 100,
           },
         ],
         params: ['campaign-id'],
@@ -154,6 +161,7 @@ export class SessionController extends BaseController {
 
         const sessions = await this.sessionService.list({
           campaignId,
+          offset: args.offset,
           limit: args.limit,
         })
 

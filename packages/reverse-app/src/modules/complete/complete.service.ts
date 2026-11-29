@@ -111,7 +111,9 @@ export class CompleteService {
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
-          throw HttpServerError.serviceUnavailable(`Service unavailable`)
+          throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+            reason: `Campaign not found`,
+          })
         }
 
         throw HttpServerError.internalError(`Create message failed`, null, error)
@@ -142,7 +144,9 @@ export class CompleteService {
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
-          throw HttpServerError.serviceUnavailable(`Service unavailable`)
+          throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+            reason: `Campaign not found`,
+          })
         }
 
         throw HttpServerError.internalError(`Create dummy message failed`, null, error)

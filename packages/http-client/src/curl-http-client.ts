@@ -1,7 +1,5 @@
 import { DIContainer } from '@famir/common'
 import {
-  Config,
-  CONFIG,
   HTTP_CLIENT,
   HttpBody,
   HttpClient,
@@ -13,8 +11,6 @@ import {
   HttpMethod,
   Logger,
   LOGGER,
-  Validator,
-  VALIDATOR,
 } from '@famir/domain'
 import { Curl, CurlCode, CurlFeature } from 'node-libcurl'
 import { PassThrough, pipeline, Readable } from 'node:stream'
@@ -39,29 +35,15 @@ export class CurlHttpClient implements HttpClient {
    * @param container - The DI container to register in.
    */
   static register(container: DIContainer) {
-    container.registerSingleton<HttpClient>(
-      HTTP_CLIENT,
-      (c) =>
-        new this(
-          c.resolve<Validator>(VALIDATOR),
-          c.resolve<Config>(CONFIG),
-          c.resolve<Logger>(LOGGER)
-        )
-    )
+    container.registerSingleton<HttpClient>(HTTP_CLIENT, (c) => new this(c.resolve<Logger>(LOGGER)))
   }
 
   /**
    * Creates a new http-client instance.
    *
-   * @param validator - The validator instance.
-   * @param config - The config instance.
    * @param logger - The logger instance.
    */
-  constructor(
-    protected readonly validator: Validator,
-    protected readonly config: Config,
-    protected readonly logger: Logger
-  ) {}
+  constructor(protected readonly logger: Logger) {}
 
   simple(
     proxy: string,
@@ -310,26 +292,6 @@ export class CurlHttpClient implements HttpClient {
       requestStream: Readable
     }
   ) {
-    /*
-    if (state.requestStream.destroyed) {
-      state.error ??= HttpClientError.badGateway(`Bad gateway`, {
-        reason: `Request stream is already destroyed`,
-      })
-
-      return
-    }
-
-    state.requestStream.on('error', (error) => {
-      state.error ??= HttpClientError.badGateway(
-        `Bad gateway`,
-        {
-          reason: `Request stream error`,
-        },
-        error
-      )
-    })
-    */
-
     curl.setOpt(Curl.option.UPLOAD, true)
 
     curl.setUploadStream(state.requestStream)
@@ -629,6 +591,9 @@ export class CurlHttpClient implements HttpClient {
       pipeline(stream, state.responseStream, (error) => {
         if (error) {
           this.logger.warn(`HttpClient stream pipeline error`, { error })
+
+          // FIXME
+          state.responseStream.end()
         }
       })
 

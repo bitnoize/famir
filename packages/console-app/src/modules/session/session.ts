@@ -20,5 +20,6 @@ export interface RevokeSessionArgs {
  */
 export interface ListSessionsArgs {
   _: [string]
+  offset: number
   limit: number
 }

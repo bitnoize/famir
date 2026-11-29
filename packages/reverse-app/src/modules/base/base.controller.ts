@@ -1,9 +1,9 @@
 import {
-  EnabledFullTargetModel,
-  FullRedirectorModel,
+  EnabledTargetModel,
   HttpClientError,
   HttpServerError,
   Logger,
+  RedirectorModel,
   Templater,
   TemplaterData,
   Validator,
@@ -132,10 +132,7 @@ export abstract class BaseController {
     await this.sendRedirectTo(ctx, '/')
   }
 
-  protected async sendMainPage(
-    ctx: HttpServerContext,
-    target: EnabledFullTargetModel
-  ): Promise<void> {
+  protected async sendMainPage(ctx: HttpServerContext, target: EnabledTargetModel): Promise<void> {
     ctx.sureNormal()
 
     if (target.mainPage && ctx.method.is(['GET', 'HEAD'])) {
@@ -164,7 +161,7 @@ export abstract class BaseController {
 
   protected async sendNotFoundPage(
     ctx: HttpServerContext,
-    target: EnabledFullTargetModel
+    target: EnabledTargetModel
   ): Promise<void> {
     ctx.sureNormal()
 
@@ -220,7 +217,7 @@ export abstract class BaseController {
 
   protected async sendFaviconIco(
     ctx: HttpServerContext,
-    target: EnabledFullTargetModel
+    target: EnabledTargetModel
   ): Promise<void> {
     ctx.sureNormal()
 
@@ -248,10 +245,7 @@ export abstract class BaseController {
     }
   }
 
-  protected async sendRobotsTxt(
-    ctx: HttpServerContext,
-    target: EnabledFullTargetModel
-  ): Promise<void> {
+  protected async sendRobotsTxt(ctx: HttpServerContext, target: EnabledTargetModel): Promise<void> {
     ctx.sureNormal()
 
     if (target.robotsTxt && ctx.method.is(['GET', 'HEAD'])) {
@@ -280,7 +274,7 @@ export abstract class BaseController {
 
   protected async sendSitemapXml(
     ctx: HttpServerContext,
-    target: EnabledFullTargetModel
+    target: EnabledTargetModel
   ): Promise<void> {
     ctx.sureNormal()
 
@@ -314,8 +308,8 @@ export abstract class BaseController {
 
   protected async sendRedirectorPage(
     ctx: HttpServerContext,
-    target: EnabledFullTargetModel,
-    redirector: FullRedirectorModel,
+    target: EnabledTargetModel,
+    redirector: RedirectorModel,
     data: TemplaterData
   ): Promise<void> {
     ctx.sureNormal()
@@ -347,7 +341,7 @@ export abstract class BaseController {
 
   protected async sendCloakingSite(
     ctx: HttpServerContext,
-    target: EnabledFullTargetModel
+    target: EnabledTargetModel
   ): Promise<void> {
     if (ctx.url.isPath('/')) {
       await this.sendMainPage(ctx, target)

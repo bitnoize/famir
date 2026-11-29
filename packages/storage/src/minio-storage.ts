@@ -99,7 +99,9 @@ export class MinioStorage implements Storage {
     } catch (error) {
       throw StorageError.wrap(error, {
         method: 'getObject',
-        params: { objectName },
+        params: {
+          objectName,
+        },
       })
     }
   }
@@ -114,7 +116,9 @@ export class MinioStorage implements Storage {
     } catch (error) {
       throw StorageError.wrap(error, {
         method: 'putObject',
-        params: { objectName, headers },
+        params: {
+          objectName,
+        },
       })
     }
   }
@@ -125,7 +129,9 @@ export class MinioStorage implements Storage {
     } catch (error) {
       throw StorageError.wrap(error, {
         method: 'deleteObject',
-        params: { objectName },
+        params: {
+          objectName,
+        },
       })
     }
   }

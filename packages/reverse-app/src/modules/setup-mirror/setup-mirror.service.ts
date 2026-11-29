@@ -1,11 +1,12 @@
 import { DIContainer } from '@famir/common'
 import {
   CAMPAIGN_REPOSITORY,
+  CampaignModel,
   CampaignRepository,
-  EnabledFullTargetModel,
-  FullCampaignModel,
+  EnabledTargetModel,
   HttpServerError,
   TARGET_REPOSITORY,
+  TargetLink,
   TargetModel,
   TargetRepository,
 } from '@famir/domain'
@@ -50,21 +51,61 @@ export class SetupMirrorService {
     protected readonly targetRepository: TargetRepository
   ) {}
 
-  async readCampaign(data: { campaignId: string }): Promise<FullCampaignModel> {
-    const campaign = await this.campaignRepository.readFull(data.campaignId)
+  async findTargetLink(data: { mirrorHost: string }): Promise<TargetLink> {
+    const targetLink = await this.targetRepository.find(data.mirrorHost)
+
+    if (!targetLink) {
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Target link not found`,
+      })
+    }
+
+    return targetLink
+  }
+
+  async checkCampaignLimiter(data: {
+    campaignId: string
+    identity: string
+    cost: number
+  }): Promise<void> {
+    const limiter = await this.campaignRepository.checkLimiter(
+      data.campaignId,
+      data.identity,
+      data.cost
+    )
+
+    if (!limiter) {
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Campaign not found`,
+      })
+    }
+
+    if (!limiter.isAllowed) {
+      throw HttpServerError.tooManyRequests(`Too many requests`, {
+        limiter,
+      })
+    }
+  }
+
+  async readCampaign(data: { campaignId: string }): Promise<CampaignModel> {
+    const campaign = await this.campaignRepository.read(data.campaignId)
 
     if (!campaign) {
-      throw HttpServerError.serviceUnavailable(`Service unavailable`)
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Campaign not found`,
+      })
     }
 
     return campaign
   }
 
-  async findTarget(data: { mirrorHost: string }): Promise<EnabledFullTargetModel> {
-    const target = await this.targetRepository.findFull(data.mirrorHost)
+  async readTarget(data: { campaignId: string; targetId: string }): Promise<EnabledTargetModel> {
+    const target = await this.targetRepository.read(data.campaignId, data.targetId)
 
     if (!(target && TargetModel.isEnabled(target))) {
-      throw HttpServerError.serviceUnavailable(`Service unavailable`)
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Target not found`,
+      })
     }
 
     return target
@@ -74,7 +115,9 @@ export class SetupMirrorService {
     const targets = await this.targetRepository.list(data.campaignId)
 
     if (!targets) {
-      throw HttpServerError.serviceUnavailable(`Service unavailable`)
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Campaign not found`,
+      })
     }
 
     return targets

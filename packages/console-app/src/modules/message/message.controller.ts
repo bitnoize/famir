@@ -16,14 +16,8 @@ import {
   type ReplServerRouter,
 } from '@famir/repl-server'
 import { BaseController } from '../base/index.js'
+import { DeleteMessageArgs, ListMessagesArgs, ReadMessageArgs } from './message.js'
 import {
-  ClearMessagesArgs,
-  DeleteMessageArgs,
-  ListMessagesArgs,
-  ReadMessageArgs,
-} from './message.js'
-import {
-  clearMessagesArgsSchema,
   deleteMessageArgsSchema,
   listMessagesArgsSchema,
   readMessageArgsSchema,
@@ -97,7 +91,6 @@ export class MessageController extends BaseController {
       .addSchema('console-read-message-args', readMessageArgsSchema)
       .addSchema('console-delete-message-args', deleteMessageArgsSchema)
       .addSchema('console-list-messages-args', listMessagesArgsSchema)
-      .addSchema('console-clear-messages-args', clearMessagesArgsSchema)
   }
 
   main(): this {
@@ -176,6 +169,13 @@ export class MessageController extends BaseController {
         schemaName: 'console-list-messages-args',
         options: [
           {
+            name: 'offset',
+            description: `Offset on the number of records.`,
+            type: 'number',
+            alias: 'o',
+            default: 0,
+          },
+          {
             name: 'limit',
             description: `Limit on the number of records.`,
             type: 'number',
@@ -190,29 +190,11 @@ export class MessageController extends BaseController {
 
         const messages = await this.messageService.list({
           campaignId,
+          offset: args.offset,
           limit: args.limit,
         })
 
         this.showMessageCollection(console, messages)
-      }
-    )
-
-    this.router.add<ClearMessagesArgs>(
-      {
-        name: 'message-clear',
-        description: `Clears campaign message history.`,
-        schemaName: 'console-clear-messages-args',
-        options: [],
-        params: ['campaign-id'],
-      },
-      async (console, spec, args) => {
-        const [campaignId] = args._
-
-        await this.messageService.clear({
-          campaignId,
-        })
-
-        console.log(`Message history cleared!`)
       }
     )
 

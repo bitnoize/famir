@@ -89,18 +89,29 @@ export class SetupMirrorController extends BaseController {
 
   main(): this {
     this.router.add('setup-mirror-main', async (ctx, next) => {
-      const mirrorHost = this.parseMirrorHost(ctx)
+      const [mirrorHost, identity] = this.parseRequestHeaders(ctx)
 
-      const target = await this.setupMirrorService.findTarget({
+      const [campaignId, targetId] = await this.setupMirrorService.findTargetLink({
         mirrorHost,
       })
 
+      await this.setupMirrorService.checkCampaignLimiter({
+        campaignId,
+        identity,
+        cost: 1,
+      })
+
       const campaign = await this.setupMirrorService.readCampaign({
-        campaignId: target.campaignId,
+        campaignId,
+      })
+
+      const target = await this.setupMirrorService.readTarget({
+        campaignId,
+        targetId,
       })
 
       const targets = await this.setupMirrorService.listTargets({
-        campaignId: target.campaignId,
+        campaignId,
       })
 
       this.setState(ctx, 'campaign', campaign)
@@ -163,30 +174,23 @@ export class SetupMirrorController extends BaseController {
     },
   }
 
-  protected parseMirrorHost(ctx: HttpServerContext): string {
-    try {
-      const rawProto = ctx.requestHeaders.getString('X-Forwarded-Proto')
-      if (!rawProto) {
-        throw new Error(`Missing 'X-Forwarded-Proto' header`)
-      }
+  protected parseRequestHeaders(ctx: HttpServerContext): [string, string] {
+    const host = ctx.host
 
-      const rawHost = ctx.requestHeaders.getString('X-Forwarded-Host')
-      if (!rawHost) {
-        throw new Error(`Missing 'X-Forwarded-Host' header`)
-      }
-
-      const url = new URL(`${rawProto}://${rawHost}`)
-
-      const defaultPort = url.protocol === 'https:' ? '443' : '80'
-      const mirrorHost = `${url.hostname}:${url.port || defaultPort}`
-
-      if (!/^[^:]+:\d+$/.test(mirrorHost)) {
-        throw new Error(`Malform mirror-host string`)
-      }
-
-      return mirrorHost
-    } catch (error) {
-      throw HttpServerError.badRequest(`Bad request`, null, error)
+    if (!host) {
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Parse context host failed`,
+      })
     }
+
+    const clientIp = ctx.clientIp
+
+    if (!clientIp) {
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Parse context clientIp failed`,
+      })
+    }
+
+    return [host, clientIp]
   }
 }

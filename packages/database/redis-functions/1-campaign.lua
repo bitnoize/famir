@@ -1,11 +1,10 @@
-#!lua name=campaign
+--
+-- Campaign methods
+--
 
---[[
-  Create campaign
---]]
-local function create_campaign(keys, args)
-  if #keys ~= 4 or #args ~= 10 then
-    return redis.error_reply('ERR Wrong function use')
+local function create_campaign(keys, raw_args)
+  if #keys ~= 4 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
@@ -13,73 +12,68 @@ local function create_campaign(keys, args)
   local campaign_session_cookie_names_key = keys[3]
   local campaign_index_key = keys[4]
 
-  if redis.call('EXISTS', campaign_key) ~= 0 then
-    return redis.status_reply('CONFLICT Campaign already exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'campaign_id', kind = 'str' },
+    { name = 'mirror_domain', kind = 'str' },
+    { name = 'description', kind = 'any' },
+    { name = 'crypt_secret', kind = 'str' },
+    { name = 'upgrade_session_path', kind = 'str' },
+    { name = 'session_cookie_name', kind = 'str' },
+    { name = 'session_expire', kind = 'int', min = 1000 },
+    { name = 'new_session_expire', kind = 'int', min = 1000 },
+    { name = 'message_expire', kind = 'int', min = 1000 },
+    { name = 'limiter_burst', kind = 'int', min = 1, max = 1000 },
+    { name = 'limiter_rate', kind = 'int', min = 1, max = 100 },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  local model = {
-    campaign_id = args[1],
-    mirror_domain = args[2],
-    description = args[3],
-    crypt_secret = args[4],
-    upgrade_session_path = args[5],
-    session_cookie_name = args[6],
-    session_expire = tonumber(args[7]),
-    new_session_expire = tonumber(args[8]),
-    message_expire = tonumber(args[9]),
-    session_count = 0,
-    message_count = 0,
-    created_at = tonumber(args[10]),
-  }
-
-  for k, v in pairs(model) do
-    if not v then
-      return redis.error_reply('ERR Wrong model.' .. k)
-    end
-
-    if
-      (
-        k == 'campaign_id'
-        or k == 'mirror_domain'
-        or k == 'crypt_secret'
-        or k == 'upgrade_session_path'
-        or k == 'session_cookie_name'
-      ) and v == ''
-    then
-      return redis.error_reply('ERR Wrong model.' .. k)
-    end
-
-    if (k == 'session_expire' or k == 'new_session_expire' or k == 'message_expire') and v <= 0 then
-      return redis.error_reply('ERR Wrong model.' .. k)
-    end
+  if args.new_session_expire > args.session_expire then
+    return redis.error_reply('ERR new_session_expire exceeds session_expire')
   end
 
-  if redis.call('SISMEMBER', campaign_mirror_domains_key, model.mirror_domain) ~= 0 then
-    return redis.status_reply('CONFLICT Campaign mirror_domain already taken')
+  local now = current_time()
+
+  if redis.call('EXISTS', campaign_key) == 1 then
+    return redis.status_reply('CONFLICT campaign already exists')
   end
 
-  if redis.call('SISMEMBER', campaign_session_cookie_names_key, model.session_cookie_name) ~= 0 then
-    return redis.status_reply('CONFLICT Campaign session_cookie_name already taken')
+  if redis.call('SISMEMBER', campaign_mirror_domains_key, args.mirror_domain) == 1 then
+    return redis.status_reply('CONFLICT campaign mirror_domain already taken')
+  end
+
+  if redis.call('SISMEMBER', campaign_session_cookie_names_key, args.session_cookie_name) == 1 then
+    return redis.status_reply('CONFLICT campaign session_cookie_name already taken')
   end
 
   -- Point of no return
 
-  local store = {}
+  -- stylua: ignore
+  redis.call(
+    'HSET', campaign_key,
+    'campaign_id', args.campaign_id,
+    'mirror_domain', args.mirror_domain,
+    'description', args.description,
+    'crypt_secret', args.crypt_secret,
+    'upgrade_session_path', args.upgrade_session_path,
+    'session_cookie_name', args.session_cookie_name,
+    'session_expire', args.session_expire,
+    'new_session_expire', args.new_session_expire,
+    'message_expire', args.message_expire,
+    'limiter_burst', args.limiter_burst,
+    'limiter_rate', args.limiter_rate,
+    'session_count', 0,
+    'message_count', 0,
+    'created_at', now
+  )
 
-  for k, v in pairs(model) do
-    table.insert(store, k)
-    table.insert(store, v)
-  end
+  redis.call('SADD', campaign_mirror_domains_key, args.mirror_domain)
+  redis.call('SADD', campaign_session_cookie_names_key, args.session_cookie_name)
+  redis.call('ZADD', campaign_index_key, now, args.campaign_id)
 
-  redis.call('HSET', campaign_key, unpack(store))
-
-  redis.call('SADD', campaign_mirror_domains_key, model.mirror_domain)
-
-  redis.call('SADD', campaign_session_cookie_names_key, model.session_cookie_name)
-
-  redis.call('ZADD', campaign_index_key, model.created_at, model.campaign_id)
-
-  return redis.status_reply('OK Campaign created')
+  return redis.status_reply('OK campaign created')
 end
 
 redis.register_function({
@@ -88,87 +82,31 @@ redis.register_function({
   description = 'Create campaign',
 })
 
---[[
-  Read campaign
---]]
 local function read_campaign(keys, args)
-  if #keys ~= 2 or #args ~= 0 then
-    return redis.error_reply('ERR Wrong function use')
-  end
-
-  local campaign_key = keys[1]
-  local campaign_lock_key = keys[2]
-
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return nil
-  end
-
-  -- stylua: ignore
-  local values = redis.call(
-    'HMGET', campaign_key,
-    'campaign_id',
-    'mirror_domain',
-    'session_count',
-    'message_count',
-    'created_at'
-  )
-
-  if #values ~= 5 then
-    return redis.error_reply('ERR Malform values')
-  end
-
-  local model = {
-    campaign_id = values[1],
-    mirror_domain = values[2],
-    is_locked = redis.call('EXISTS', campaign_lock_key),
-    session_count = tonumber(values[3]),
-    message_count = tonumber(values[4]),
-    created_at = tonumber(values[5]),
-  }
-
-  for k, v in pairs(model) do
-    if not v then
-      return redis.error_reply('ERR Malform model.' .. k)
-    end
-  end
-
-  model['is_locked'] = (model['is_locked'] ~= 0)
-
-  return { map = model }
-end
-
-redis.register_function({
-  function_name = 'read_campaign',
-  callback = read_campaign,
-  flags = { 'no-writes' },
-  description = 'Read campaign',
-})
-
---[[
-  Read full campaign
---]]
-local function read_full_campaign(keys, args)
-  if #keys ~= 10 or #args ~= 0 then
-    return redis.error_reply('ERR Wrong function use')
+  if #keys ~= 9 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
   local campaign_lock_key = keys[2]
   local campaign_flags_key = keys[3]
-  local campaign_session_cookie_names_key = keys[4]
-  local proxy_index_key = keys[5]
-  local target_index_key = keys[6]
-  local redirector_index_key = keys[7]
-  local lure_index_key = keys[8]
-  local session_history_key = keys[9]
-  local message_history_key = keys[10]
+  local proxy_index_key = keys[4]
+  local target_index_key = keys[5]
+  local redirector_index_key = keys[6]
+  local lure_index_key = keys[7]
+  local session_history_key = keys[8]
+  local message_history_key = keys[9]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
+  if #args ~= 0 then
+    return redis.error_reply('ERR wrong number of args')
+  end
+
+  if redis.call('EXISTS', campaign_key) == 0 then
     return nil
   end
 
   -- stylua: ignore
-  local values = redis.call(
+  local raw_campaign = redis.call(
     'HMGET', campaign_key,
     'campaign_id',
     'mirror_domain',
@@ -179,66 +117,63 @@ local function read_full_campaign(keys, args)
     'session_expire',
     'new_session_expire',
     'message_expire',
+    'limiter_burst',
+    'limiter_rate',
     'session_count',
     'message_count',
     'created_at'
   )
 
-  if #values ~= 12 then
-    return redis.error_reply('ERR Malform values')
+  local campaign, campaign_err = normalize(raw_campaign, {
+    { name = 'campaign_id', kind = 'str' },
+    { name = 'mirror_domain', kind = 'str' },
+    { name = 'description', kind = 'any' },
+    { name = 'crypt_secret', kind = 'str' },
+    { name = 'upgrade_session_path', kind = 'str' },
+    { name = 'session_cookie_name', kind = 'str' },
+    { name = 'session_expire', kind = 'int', min = 1000 },
+    { name = 'new_session_expire', kind = 'int', min = 1000 },
+    { name = 'message_expire', kind = 'int', min = 1000 },
+    { name = 'limiter_burst', kind = 'int', min = 1, max = 1000 },
+    { name = 'limiter_rate', kind = 'int', min = 1, max = 100 },
+    { name = 'session_count', kind = 'int', min = 0 },
+    { name = 'message_count', kind = 'int', min = 0 },
+    { name = 'created_at', kind = 'int', min = 0 },
+  })
+
+  if campaign_err then
+    return redis.error_reply('ERR normalize campaign: ' .. campaign_err)
   end
 
-  local model = {
-    campaign_id = values[1],
-    mirror_domain = values[2],
-    description = values[3],
-    crypt_secret = values[4],
-    upgrade_session_path = values[5],
-    session_cookie_name = values[6],
-    session_cookie_names = redis.call('SMEMBERS', campaign_session_cookie_names_key),
-    session_expire = tonumber(values[7]),
-    new_session_expire = tonumber(values[8]),
-    message_expire = tonumber(values[9]),
-    is_locked = redis.call('EXISTS', campaign_lock_key),
-    flags = redis.call('SMEMBERS', campaign_flags_key),
-    proxy_index = redis.call('ZCARD', proxy_index_key),
-    target_index = redis.call('ZCARD', target_index_key),
-    redirector_index = redis.call('ZCARD', redirector_index_key),
-    lure_index = redis.call('ZCARD', lure_index_key),
-    session_count = tonumber(values[10]),
-    session_history = redis.call('ZCARD', session_history_key),
-    message_count = tonumber(values[11]),
-    message_history = redis.call('ZCARD', message_history_key),
-    created_at = tonumber(values[12]),
-  }
+  campaign.is_locked = redis.call('EXISTS', campaign_lock_key) == 1
+  campaign.flags = redis.call('SMEMBERS', campaign_flags_key)
+  campaign.proxy_index = redis.call('ZCARD', proxy_index_key)
+  campaign.target_index = redis.call('ZCARD', target_index_key)
+  campaign.redirector_index = redis.call('ZCARD', redirector_index_key)
+  campaign.lure_index = redis.call('ZCARD', lure_index_key)
+  campaign.session_history = redis.call('ZCARD', session_history_key)
+  campaign.message_history = redis.call('ZCARD', message_history_key)
 
-  for k, v in pairs(model) do
-    if not v then
-      return redis.error_reply('ERR Malform model.' .. k)
-    end
-  end
-
-  model['is_locked'] = (model['is_locked'] ~= 0)
-
-  return { map = model }
+  return { map = campaign }
 end
 
 redis.register_function({
-  function_name = 'read_full_campaign',
-  callback = read_full_campaign,
+  function_name = 'read_campaign',
+  callback = read_campaign,
   flags = { 'no-writes' },
-  description = 'Read full campaign',
+  description = 'Read campaign',
 })
 
---[[
-  Read campaign index
---]]
 local function read_campaign_index(keys, args)
-  if #keys ~= 1 or #args ~= 0 then
-    return redis.error_reply('ERR Wrong function use')
+  if #keys ~= 1 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_index_key = keys[1]
+
+  if #args ~= 0 then
+    return redis.error_reply('ERR wrong number of args')
+  end
 
   return redis.call('ZRANGE', campaign_index_key, 0, -1)
 end
@@ -250,52 +185,36 @@ redis.register_function({
   description = 'Read campaign index',
 })
 
---[[
-  Lock campaign
---]]
-local function lock_campaign(keys, args)
-  if #keys ~= 2 or #args ~= 2 then
-    return redis.error_reply('ERR Wrong function use')
+local function lock_campaign(keys, raw_args)
+  if #keys ~= 2 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
   local campaign_lock_key = keys[2]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return redis.status_reply('NOT_FOUND Campaign not exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'lock_secret', kind = 'str' },
+    { name = 'lock_timeout', kind = 'int', min = 1000 },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  if redis.call('EXISTS', campaign_lock_key) ~= 0 then
-    return redis.status_reply('FORBIDDEN Campaign already locked')
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return redis.status_reply('NOT_FOUND campaign not exists')
   end
 
-  local stash = {
-    lock_secret = args[1],
-    lock_timeout = tonumber(args[2]),
-  }
-
-  for k, v in pairs(stash) do
-    if not v then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if (k == 'lock_secret') and v == '' then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if (k == 'lock_timeout') and v <= 0 then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
+  if redis.call('EXISTS', campaign_lock_key) == 1 then
+    return redis.status_reply('FORBIDDEN campaign already locked')
   end
-
-  -- Min lock timeout is one second
-  local norm_lock_timeout = math.max(stash.lock_timeout, 1000)
 
   -- Point of no return
 
-  redis.call('SET', campaign_lock_key, stash.lock_secret, 'PX', norm_lock_timeout)
+  redis.call('SET', campaign_lock_key, args.lock_secret, 'PX', args.lock_timeout)
 
-  return redis.status_reply('OK Campaign locked')
+  return redis.status_reply('OK campaign locked')
 end
 
 redis.register_function({
@@ -304,49 +223,41 @@ redis.register_function({
   description = 'Lock campaign',
 })
 
---[[
-  Unlock campaign
---]]
-local function unlock_campaign(keys, args)
-  if #keys ~= 2 or #args ~= 1 then
-    return redis.error_reply('ERR Wrong function use')
+local function unlock_campaign(keys, raw_args)
+  if #keys ~= 2 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
   local campaign_lock_key = keys[2]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return redis.status_reply('NOT_FOUND Campaign not exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'lock_secret', kind = 'str' },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  if redis.call('EXISTS', campaign_lock_key) ~= 1 then
-    return redis.status_reply('OK Campaign not locked')
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return redis.status_reply('NOT_FOUND campaign not exists')
   end
 
-  local stash = {
-    lock_secret = args[1],
-    orig_lock_secret = redis.call('GET', campaign_lock_key),
-  }
-
-  for k, v in pairs(stash) do
-    if not v then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if (k == 'lock_secret' or k == 'orig_lock_secret') and v == '' then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
+  if redis.call('EXISTS', campaign_lock_key) == 0 then
+    return redis.status_reply('OK campaign not locked')
   end
 
-  if stash.orig_lock_secret ~= stash.lock_secret then
-    return redis.status_reply('FORBIDDEN Campaign lock_secret not match')
+  local lock_secret = redis.call('GET', campaign_lock_key)
+
+  if not lock_secret or lock_secret ~= args.lock_secret then
+    return redis.status_reply('FORBIDDEN campaign lock_secret mismatch')
   end
 
   -- Point of no return
 
   redis.call('DEL', campaign_lock_key)
 
-  return redis.status_reply('OK Campaign unlocked')
+  return redis.status_reply('OK campaign unlocked')
 end
 
 redis.register_function({
@@ -355,73 +266,60 @@ redis.register_function({
   description = 'Unlock campaign',
 })
 
---[[
-  Update campaign
---]]
-local function update_campaign(keys, args)
-  if #keys ~= 2 or #args ~= 5 then
-    return redis.error_reply('ERR Wrong function use')
+local function update_campaign(keys, raw_args)
+  if #keys ~= 2 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
   local campaign_lock_key = keys[2]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return redis.status_reply('NOT_FOUND Campaign not exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'description', kind = 'any' },
+    { name = 'session_expire', kind = 'int', min = 1000 },
+    { name = 'new_session_expire', kind = 'int', min = 1000 },
+    { name = 'message_expire', kind = 'int', min = 1000 },
+    { name = 'limiter_burst', kind = 'int', min = 1, max = 1000 },
+    { name = 'limiter_rate', kind = 'int', min = 1, max = 100 },
+    { name = 'lock_secret', kind = 'str' },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  if redis.call('EXISTS', campaign_lock_key) ~= 1 then
-    return redis.status_reply('FORBIDDEN Campaign not locked')
+  if args.new_session_expire > args.session_expire then
+    return redis.error_reply('ERR new_session_expire exceeds session_expire')
   end
 
-  local stash = {
-    lock_secret = args[5],
-    orig_lock_secret = redis.call('GET', campaign_lock_key),
-  }
-
-  for k, v in pairs(stash) do
-    if not v then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if (k == 'lock_secret' or k == 'orig_lock_secret') and v == '' then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return redis.status_reply('NOT_FOUND campaign not exists')
   end
 
-  local model = {
-    description = args[1],
-    session_expire = tonumber(args[2]),
-    new_session_expire = tonumber(args[3]),
-    message_expire = tonumber(args[4]),
-  }
-
-  for k, v in pairs(model) do
-    if not v then
-      return redis.error_reply('ERR Wrong model.' .. k)
-    end
-
-    if (k == 'session_expire' or k == 'new_session_expire' or k == 'message_expire') and v <= 0 then
-      return redis.error_reply('ERR Wrong model.' .. k)
-    end
+  if redis.call('EXISTS', campaign_lock_key) == 0 then
+    return redis.status_reply('FORBIDDEN campaign not locked')
   end
 
-  if stash.orig_lock_secret ~= stash.lock_secret then
-    return redis.status_reply('FORBIDDEN Campaign lock_secret not match')
+  local lock_secret = redis.call('GET', campaign_lock_key)
+
+  if not lock_secret or lock_secret ~= args.lock_secret then
+    return redis.status_reply('FORBIDDEN campaign lock_secret mismatch')
   end
 
   -- Point of no return
 
-  local store = {}
+  -- stylua: ignore
+  redis.call(
+    'HSET', campaign_key,
+    'description', args.description,
+    'session_expire', args.session_expire,
+    'new_session_expire', args.new_session_expire,
+    'message_expire', args.message_expire,
+    'limiter_burst', args.limiter_burst,
+    'limiter_rate', args.limiter_rate
+  )
 
-  for k, v in pairs(model) do
-    table.insert(store, k)
-    table.insert(store, v)
-  end
-
-  redis.call('HSET', campaign_key, unpack(store))
-
-  return redis.status_reply('OK Campaign updated')
+  return redis.status_reply('OK campaign updated')
 end
 
 redis.register_function({
@@ -430,44 +328,35 @@ redis.register_function({
   description = 'Update campaign',
 })
 
---[[
-  Append campaign flag
---]]
-local function append_campaign_flag(keys, args)
-  if #keys ~= 2 or #args ~= 1 then
-    return redis.error_reply('ERR Wrong function use')
+local function append_campaign_flag(keys, raw_args)
+  if #keys ~= 2 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
   local campaign_flags_key = keys[2]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return redis.status_reply('NOT_FOUND Campaign not exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'flag', kind = 'str' },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  local stash = {
-    flag = args[1],
-  }
-
-  for k, v in pairs(stash) do
-    if not v then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if (k == 'flag') and v == '' then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return redis.status_reply('NOT_FOUND campaign not exists')
   end
 
-  if redis.call('SISMEMBER', campaign_flags_key, stash.flag) ~= 0 then
-    return redis.status_reply('OK Campaign flag already exists')
+  if redis.call('SISMEMBER', campaign_flags_key, args.flag) == 1 then
+    return redis.status_reply('OK campaign flag already exists')
   end
 
   -- Point of no return
 
-  redis.call('SADD', campaign_flags_key, stash.flag)
+  redis.call('SADD', campaign_flags_key, args.flag)
 
-  return redis.status_reply('OK Campaign flag appended')
+  return redis.status_reply('OK campaign flag appended')
 end
 
 redis.register_function({
@@ -476,44 +365,35 @@ redis.register_function({
   description = 'Append campaign flag',
 })
 
---[[
-  Remove campaign flag
---]]
-local function remove_campaign_flag(keys, args)
-  if #keys ~= 2 or #args ~= 1 then
-    return redis.error_reply('ERR Wrong function use')
+local function remove_campaign_flag(keys, raw_args)
+  if #keys ~= 2 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
   local campaign_flags_key = keys[2]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return redis.status_reply('NOT_FOUND Campaign not exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'flag', kind = 'str' },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  local stash = {
-    flag = args[1],
-  }
-
-  for k, v in pairs(stash) do
-    if not v then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if (k == 'flag') and v == '' then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return redis.status_reply('NOT_FOUND campaign not exists')
   end
 
-  if redis.call('SISMEMBER', campaign_flags_key, stash.flag) == 0 then
-    return redis.status_reply('OK Campaign flag not exists')
+  if redis.call('SISMEMBER', campaign_flags_key, args.flag) == 0 then
+    return redis.status_reply('OK campaign flag not exists')
   end
 
   -- Point of no return
 
-  redis.call('SREM', campaign_flags_key, stash.flag)
+  redis.call('SREM', campaign_flags_key, args.flag)
 
-  return redis.status_reply('OK Campaign flag removed')
+  return redis.status_reply('OK campaign flag removed')
 end
 
 redis.register_function({
@@ -522,12 +402,9 @@ redis.register_function({
   description = 'Remove campaign flag',
 })
 
---[[
-  Delete campaign
---]]
-local function delete_campaign(keys, args)
-  if #keys ~= 10 or #args ~= 1 then
-    return redis.error_reply('ERR Wrong function use')
+local function delete_campaign(keys, raw_args)
+  if #keys ~= 12 then
+    return redis.error_reply('ERR wrong number of keys')
   end
 
   local campaign_key = keys[1]
@@ -540,76 +417,202 @@ local function delete_campaign(keys, args)
   local target_index_key = keys[8]
   local redirector_index_key = keys[9]
   local lure_index_key = keys[10]
+  local session_history_key = keys[11]
+  local message_history_key = keys[12]
 
-  if redis.call('EXISTS', campaign_key) ~= 1 then
-    return redis.status_reply('NOT_FOUND Campaign not exists')
+  local args, args_err = normalize(raw_args, {
+    { name = 'lock_secret', kind = 'str' },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
   end
 
-  if redis.call('EXISTS', campaign_lock_key) ~= 1 then
-    return redis.status_reply('FORBIDDEN Campaign not locked')
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return redis.status_reply('NOT_FOUND campaign not exists')
   end
 
-  local stash = {
-    lock_secret = args[1],
-    orig_lock_secret = redis.call('GET', campaign_lock_key),
-    campaign_id = redis.call('HGET', campaign_key, 'campaign_id'),
-    mirror_domain = redis.call('HGET', campaign_key, 'mirror_domain'),
-    session_cookie_name = redis.call('HGET', campaign_key, 'session_cookie_name'),
-  }
-
-  for k, v in pairs(stash) do
-    if not v then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
-
-    if
-      (
-        k == 'lock_secret'
-        or k == 'orig_lock_secret'
-        or k == 'campaign_id'
-        or k == 'mirror_domain'
-        or k == 'session_cookie_name'
-      ) and v == ''
-    then
-      return redis.error_reply('ERR Wrong stash.' .. k)
-    end
+  if redis.call('EXISTS', campaign_lock_key) == 0 then
+    return redis.status_reply('FORBIDDEN campaign not locked')
   end
 
-  if stash.orig_lock_secret ~= stash.lock_secret then
-    return redis.status_reply('FORBIDDEN Campaign lock_secret not match')
+  local lock_secret = redis.call('GET', campaign_lock_key)
+
+  if not lock_secret or lock_secret ~= args.lock_secret then
+    return redis.status_reply('FORBIDDEN campaign lock_secret mismatch')
   end
 
-  if redis.call('ZCARD', proxy_index_key) ~= 0 then
-    return redis.status_reply('FORBIDDEN Campaign proxies exists')
+  -- stylua: ignore
+  local raw_campaign = redis.call(
+    'HMGET', campaign_key,
+    'campaign_id',
+    'mirror_domain',
+    'session_cookie_name'
+  )
+
+  local campaign, campaign_err = normalize(raw_campaign, {
+    { name = 'campaign_id', kind = 'str' },
+    { name = 'mirror_domain', kind = 'str' },
+    { name = 'session_cookie_name', kind = 'str' },
+  })
+
+  if campaign_err then
+    return redis.error_reply('ERR normalize campaign: ' .. campaign_err)
   end
 
-  if redis.call('ZCARD', target_index_key) ~= 0 then
-    return redis.status_reply('FORBIDDEN Campaign targets exists')
+  if redis.call('ZCARD', proxy_index_key) > 0 then
+    return redis.status_reply('FORBIDDEN campaign proxies exists')
   end
 
-  if redis.call('ZCARD', redirector_index_key) ~= 0 then
-    return redis.status_reply('FORBIDDEN Campaign redirectors exists')
+  if redis.call('ZCARD', target_index_key) > 0 then
+    return redis.status_reply('FORBIDDEN campaign targets exists')
   end
 
-  if redis.call('ZCARD', lure_index_key) ~= 0 then
-    return redis.status_reply('FORBIDDEN Campaign lures exists')
+  if redis.call('ZCARD', redirector_index_key) > 0 then
+    return redis.status_reply('FORBIDDEN campaign redirectors exists')
+  end
+
+  if redis.call('ZCARD', lure_index_key) > 0 then
+    return redis.status_reply('FORBIDDEN campaign lures exists')
   end
 
   -- Point of no return
 
-  redis.call('DEL', campaign_key, campaign_lock_key, campaign_flags_key)
+  redis.call(
+    'DEL',
+    campaign_key,
+    campaign_lock_key,
+    campaign_flags_key,
+    session_history_key,
+    message_history_key
+  )
+  redis.call('SREM', campaign_mirror_domains_key, campaign.mirror_domain)
+  redis.call('SREM', campaign_session_cookie_names_key, campaign.session_cookie_name)
+  redis.call('ZREM', campaign_index_key, campaign.campaign_id)
 
-  redis.call('SREM', campaign_mirror_domains_key, stash.mirror_domain)
-
-  redis.call('SREM', campaign_session_cookie_names_key, stash.session_cookie_name)
-
-  redis.call('ZREM', campaign_index_key, stash.campaign_id)
-
-  return redis.status_reply('OK Campaign deleted')
+  return redis.status_reply('OK campaign deleted')
 end
 
 redis.register_function({
   function_name = 'delete_campaign',
   callback = delete_campaign,
   description = 'Delete campaign',
+})
+
+local function check_campaign_limiter(keys, raw_args)
+  if #keys ~= 2 then
+    return redis.error_reply('ERR wrong number of keys')
+  end
+
+  local campaign_key = keys[1]
+  local campaign_limiter_key = keys[2]
+
+  local args, args_err = normalize(raw_args, {
+    { name = 'limiter_cost', kind = 'num', min = 0.001, max = 1000 },
+  })
+
+  if args_err then
+    return redis.error_reply('ERR normalize args: ' .. args_err)
+  end
+
+  local now = current_time()
+
+  if redis.call('EXISTS', campaign_key) == 0 then
+    return nil
+  end
+
+  -- stylua: ignore
+  local raw_campaign = redis.call(
+    'HMGET', campaign_key,
+    'limiter_burst',
+    'limiter_rate'
+  )
+
+  local campaign, campaign_err = normalize(raw_campaign, {
+    { name = 'limiter_burst', kind = 'int', min = 1, max = 1000 },
+    { name = 'limiter_rate', kind = 'int', min = 1, max = 100 },
+  })
+
+  if campaign_err then
+    return redis.error_reply('ERR normalize campaign: ' .. campaign_err)
+  end
+
+  if args.limiter_cost > campaign.limiter_burst then
+    return redis.error_reply('ERR limiter_cost exceeds limiter_burst')
+  end
+
+  -- Point of no return
+
+  if redis.call('EXISTS', campaign_limiter_key) == 0 then
+    -- stylua: ignore
+    redis.call(
+      'HSET', campaign_limiter_key,
+      'tokens', campaign.limiter_burst,
+      'ts', now
+    )
+  end
+
+  -- stylua: ignore
+  local raw_limiter = redis.call(
+    'HMGET', campaign_limiter_key,
+    'tokens',
+    'ts'
+  )
+
+  local limiter, limiter_err = normalize(raw_limiter, {
+    { name = 'tokens', kind = 'num', min = 0, max = 1000 },
+    { name = 'ts', kind = 'int', min = 0 },
+  })
+
+  if limiter_err then
+    return redis.error_reply('ERR normalize limiter: ' .. limiter_err)
+  end
+
+  limiter.tokens = math.min(campaign.limiter_burst, limiter.tokens)
+
+  local elapsed = math.max(0, now - limiter.ts) / 1000
+  limiter.tokens =
+    math.min(campaign.limiter_burst, limiter.tokens + elapsed * campaign.limiter_rate)
+
+  limiter.ts = now
+
+  local is_allowed, retry_after
+
+  if limiter.tokens >= args.limiter_cost then
+    limiter.tokens = limiter.tokens - args.limiter_cost
+
+    is_allowed = true
+    retry_after = 0
+  else
+    is_allowed = false
+    retry_after = math.ceil((args.limiter_cost - limiter.tokens) / campaign.limiter_rate * 1000)
+  end
+
+  limiter.tokens = math.max(0, limiter.tokens)
+
+  local limiter_ttl = math.ceil((campaign.limiter_burst / campaign.limiter_rate) * 1000) + 1000
+
+  -- stylua: ignore
+  redis.call(
+    'HSET', campaign_limiter_key,
+    'tokens', limiter.tokens,
+    'ts', limiter.ts
+  )
+
+  redis.call('PEXPIRE', campaign_limiter_key, limiter_ttl)
+
+  return {
+    map = {
+      is_allowed = is_allowed,
+      tokens = limiter.tokens,
+      ts = limiter.ts,
+      retry_after = retry_after,
+    },
+  }
+end
+
+redis.register_function({
+  function_name = 'check_campaign_limiter',
+  callback = check_campaign_limiter,
+  description = 'Check campaign limiter',
 })

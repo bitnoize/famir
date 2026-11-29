@@ -95,11 +95,9 @@ export class TransformController extends BaseController {
 
           const cookies = message.requestHeaders.getCookies()
           if (cookies) {
-            campaign.sessionCookieNames.forEach((sessionCookieName) => {
-              if (cookies[sessionCookieName]) {
-                cookies[sessionCookieName] = undefined
-              }
-            })
+            if (cookies[campaign.sessionCookieName]) {
+              cookies[campaign.sessionCookieName] = undefined
+            }
 
             message.requestHeaders.setCookies(cookies)
           }

@@ -129,14 +129,17 @@ export interface HttpServerContext {
   /** Whether processing has completed. */
   readonly isComplete: boolean
 
+  /** Parsed host header. */
+  readonly host: string | null
+
+  /** Parsed client IP address. */
+  readonly clientIp: string | null
+
   /** Whether the client is identified as a bot. */
   readonly isBot: boolean
 
   /** Parsed User-Agent data. */
   readonly userAgent: BowserResult | null
-
-  /** Parsed client IP address. */
-  readonly clientIp: string | null
 
   /** Parsed connection details. */
   readonly connection: HttpConnection
@@ -264,6 +267,42 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
 
   abstract get isComplete(): boolean
 
+  #host: string | null | undefined = undefined
+
+  get host(): string | null {
+    if (this.#host !== undefined) {
+      return this.#host
+    }
+
+    const rawProto = this.requestHeaders.getString('X-Forwarded-Proto')
+    const rawHost = this.requestHeaders.getString('X-Forwarded-Host')
+
+    if (rawProto && rawHost) {
+      const url = new URL(`${rawProto}://${rawHost}`)
+
+      const defaultPort = url.protocol === 'https:' ? '443' : '80'
+      const parsedHost = `${url.hostname}:${url.port || defaultPort}`
+
+      this.#host = /^[^:]+:\d+$/.test(parsedHost) ? parsedHost : null
+    } else {
+      this.#host = null
+    }
+
+    return this.#host
+  }
+
+  #clientIp: string | null | undefined = undefined
+
+  get clientIp(): string | null {
+    if (this.#clientIp !== undefined) {
+      return this.#clientIp
+    }
+
+    this.#clientIp = forwarded(this.req).at(-1) ?? null
+
+    return this.#clientIp
+  }
+
   #isBot: boolean | undefined = undefined
 
   get isBot(): boolean {
@@ -290,18 +329,6 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
     this.#userAgent = value ? bowserParse(value) : null
 
     return this.#userAgent
-  }
-
-  #clientIp: string | null | undefined = undefined
-
-  get clientIp(): string | null {
-    if (this.#clientIp !== undefined) {
-      return this.#clientIp
-    }
-
-    this.#clientIp = forwarded(this.req).at(-1) ?? null
-
-    return this.#clientIp
   }
 
   get connection(): HttpConnection {

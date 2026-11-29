@@ -5,8 +5,8 @@ import {
   DATABASE_CONNECTOR,
   DatabaseConnector,
   DatabaseError,
-  LOGGER,
   Logger,
+  LOGGER,
   PROXY_REPOSITORY,
   ProxyModel,
   ProxyRepository,
@@ -62,26 +62,15 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
     lockSecret: string
   ): Promise<void> {
     try {
-      const statusReply = await this.connection.proxy.create_proxy(
+      const statusReply = await this.connection.famir.create_proxy(
         this.options.prefix,
         campaignId,
         proxyId,
         url,
-        Date.now(),
         lockSecret
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database create proxy`, {
-        data: {
-          proxy: {
-            campaignId,
-            proxyId,
-            url,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -90,6 +79,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
           campaignId,
           proxyId,
           url,
+          lockSecret: '********',
         },
       })
     }
@@ -97,7 +87,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
 
   async read(campaignId: string, proxyId: string): Promise<ProxyModel | null> {
     try {
-      const rawModel = await this.connection.proxy.read_proxy(
+      const rawModel = await this.connection.famir.read_proxy(
         this.options.prefix,
         campaignId,
         proxyId
@@ -118,7 +108,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
 
   async enable(campaignId: string, proxyId: string, lockSecret: string): Promise<void> {
     try {
-      const statusReply = await this.connection.proxy.enable_proxy(
+      const statusReply = await this.connection.famir.enable_proxy(
         this.options.prefix,
         campaignId,
         proxyId,
@@ -126,15 +116,6 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database enable proxy`, {
-        data: {
-          proxy: {
-            campaignId,
-            proxyId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -142,6 +123,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
         params: {
           campaignId,
           proxyId,
+          lockSecret: '********',
         },
       })
     }
@@ -149,7 +131,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
 
   async disable(campaignId: string, proxyId: string, lockSecret: string): Promise<void> {
     try {
-      const statusReply = await this.connection.proxy.disable_proxy(
+      const statusReply = await this.connection.famir.disable_proxy(
         this.options.prefix,
         campaignId,
         proxyId,
@@ -157,15 +139,6 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database disable proxy`, {
-        data: {
-          proxy: {
-            campaignId,
-            proxyId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -173,6 +146,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
         params: {
           campaignId,
           proxyId,
+          lockSecret: '********',
         },
       })
     }
@@ -180,7 +154,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
 
   async delete(campaignId: string, proxyId: string, lockSecret: string): Promise<void> {
     try {
-      const statusReply = await this.connection.proxy.delete_proxy(
+      const statusReply = await this.connection.famir.delete_proxy(
         this.options.prefix,
         campaignId,
         proxyId,
@@ -188,15 +162,6 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
       )
 
       this.checkStatusReply(statusReply)
-
-      this.logger.info(`Database delete proxy`, {
-        data: {
-          proxy: {
-            campaignId,
-            proxyId,
-          },
-        },
-      })
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -204,6 +169,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
         params: {
           campaignId,
           proxyId,
+          lockSecret: '********',
         },
       })
     }
@@ -211,7 +177,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
 
   async list(campaignId: string): Promise<ProxyModel[] | null> {
     try {
-      const index = await this.connection.proxy.read_proxy_index(this.options.prefix, campaignId)
+      const index = await this.connection.famir.read_proxy_index(this.options.prefix, campaignId)
 
       if (index === null) {
         return null
@@ -221,7 +187,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
 
       const rawCollection = await Promise.all(
         index.map((proxyId) =>
-          this.connection.proxy.read_proxy(this.options.prefix, campaignId, proxyId)
+          this.connection.famir.read_proxy(this.options.prefix, campaignId, proxyId)
         )
       )
 

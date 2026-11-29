@@ -43,7 +43,7 @@ export const revokeSessionArgsSchema: JSONSchemaType<RevokeSessionArgs> = {
  */
 export const listSessionsArgsSchema: JSONSchemaType<ListSessionsArgs> = {
   type: 'object',
-  required: ['_', 'limit'],
+  required: ['_', 'offset', 'limit'],
   properties: {
     _: {
       type: 'array',
@@ -51,10 +51,15 @@ export const listSessionsArgsSchema: JSONSchemaType<ListSessionsArgs> = {
       minItems: 1,
       maxItems: 1,
     },
+    offset: {
+      type: 'integer',
+      minimum: 0,
+      maximum: 1_000_000,
+    },
     limit: {
       type: 'integer',
       minimum: 1,
-      maximum: 1000_000,
+      maximum: 1000,
     },
   },
   additionalProperties: false,

@@ -138,18 +138,10 @@ export interface MessageRepository {
    * Messages are ordered by creation time (newest first).
    *
    * @param campaignId - The ID of the campaign to list messages for.
+   * @param offset - Offset on the number of records.
    * @param limit - Limit on the number of records.
    * @returns The array of message models, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string, limit: number): Promise<MessageModel[] | null>
-
-  /**
-   * Clears campaign message history.
-   *
-   * @param campaignId - The ID of the campaign to clear message history.
-   * @throws DatabaseError If the campaign does not exist.
-   * @throws DatabaseError If the data validation fails.
-   */
-  clear(campaignId: string): Promise<void>
+  list(campaignId: string, offset: number, limit: number): Promise<MessageModel[] | null>
 }
