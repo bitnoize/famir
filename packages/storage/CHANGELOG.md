@@ -1,5 +1,13 @@
 # @famir/storage
 
+## 0.0.9
+
+### Patch Changes
+
+- Code cleanup.
+- Updated dependencies:
+  - @famir/domain@0.0.7
+
 ## 0.0.8
 
 ### Patch Changes

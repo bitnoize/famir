@@ -1,5 +1,13 @@
 # @famir/http-client
 
+## 0.0.12
+
+### Patch Changes
+
+- Code cleanup.
+- Updated dependencies:
+  - @famir/domain@0.0.7
+
 ## 0.0.11
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @famir/consumer
 
+## 0.0.11
+
+### Patch Changes
+
+- Update bullmq dep.
+- Updated dependencies:
+  - @famir/domain@0.0.7
+
 ## 0.0.10
 
 ### Patch Changes

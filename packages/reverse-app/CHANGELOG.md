@@ -1,5 +1,18 @@
 # @famir/reverse-app
 
+## 0.0.16
+
+### Patch Changes
+
+- Actualize database models.
+- Updated dependencies:
+  - @famir/http-server@0.0.14
+  - @famir/database@0.0.14
+  - @famir/http-client@0.0.12
+  - @famir/http-tools@0.0.18
+  - @famir/domain@0.0.7
+  - @famir/producer@0.0.10
+
 ## 0.0.15
 
 ### Patch Changes

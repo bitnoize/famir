@@ -1,5 +1,16 @@
 # @famir/database
 
+## 0.0.14
+
+### Patch Changes
+
+- Update redis dep.
+- Refactor redis-functions.
+- Implement campaign-limiter.
+- Updated dependencies:
+  - @famir/http-tools@0.0.18
+  - @famir/domain@0.0.7
+
 ## 0.0.13
 
 ### Patch Changes

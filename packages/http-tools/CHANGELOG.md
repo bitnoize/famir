@@ -1,5 +1,13 @@
 # @famir/http-tools
 
+## 0.0.18
+
+### Patch Changes
+
+- Update isbot, bowser deps.
+- Updated dependencies:
+  - @famir/domain@0.0.7
+
 ## 0.0.17
 
 ### Patch Changes

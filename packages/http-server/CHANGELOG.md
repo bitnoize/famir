@@ -1,5 +1,15 @@
 # @famir/http-server
 
+## 0.0.14
+
+### Patch Changes
+
+- Update ws dep.
+- Refactor context module.
+- Updated dependencies:
+  - @famir/http-tools@0.0.18
+  - @famir/domain@0.0.7
+
 ## 0.0.13
 
 ### Patch Changes

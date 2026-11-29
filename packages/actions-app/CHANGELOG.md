@@ -1,5 +1,17 @@
 # @famir/actions-app
 
+## 0.0.9
+
+### Patch Changes
+
+- Actualize database models.
+- Updated dependencies:
+  - @famir/database@0.0.14
+  - @famir/storage@0.0.9
+  - @famir/domain@0.0.7
+  - @famir/consumer@0.0.11
+  - @famir/producer@0.0.10
+
 ## 0.0.8
 
 ### Patch Changes

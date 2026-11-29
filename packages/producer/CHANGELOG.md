@@ -1,5 +1,13 @@
 # @famir/producer
 
+## 0.0.10
+
+### Patch Changes
+
+- Update bullmq dep.
+- Updated dependencies:
+  - @famir/domain@0.0.7
+
 ## 0.0.9
 
 ### Patch Changes
