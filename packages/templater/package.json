@@ -38,8 +38,8 @@
   },
   "homepage": "https://docs.fake-mirrors.net",
   "dependencies": {
-    "@famir/domain": "*",
     "@famir/common": "*",
-    "eta": "^4.6.0"
+    "@famir/domain": "*",
+    "eta": "^4.6.1"
   }
 }
