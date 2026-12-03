@@ -1,5 +1,13 @@
 # @famir/consumer
 
+## 0.0.12
+
+### Patch Changes
+
+- Typedoc fix.
+- Updated dependencies:
+  - @famir/domain@0.0.8
+
 ## 0.0.11
 
 ### Patch Changes

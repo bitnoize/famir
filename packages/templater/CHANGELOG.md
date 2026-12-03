@@ -1,5 +1,13 @@
 # @famir/templater
 
+## 0.0.9
+
+### Patch Changes
+
+- Update eta dep.
+- Updated dependencies:
+  - @famir/domain@0.0.8
+
 ## 0.0.8
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @famir/http-tools
 
+## 0.0.19
+
+### Patch Changes
+
+- Update isbot dep.
+- Updated dependencies:
+  - @famir/domain@0.0.8
+
 ## 0.0.18
 
 ### Patch Changes

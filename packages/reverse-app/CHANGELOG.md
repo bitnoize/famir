@@ -1,5 +1,17 @@
 # @famir/reverse-app
 
+## 0.0.17
+
+### Patch Changes
+
+- Fix typos and error responses.
+- Updated dependencies:
+  - @famir/http-server@0.0.15
+  - @famir/database@0.0.15
+  - @famir/templater@0.0.9
+  - @famir/http-tools@0.0.19
+  - @famir/domain@0.0.8
+
 ## 0.0.16
 
 ### Patch Changes
