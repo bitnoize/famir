@@ -387,11 +387,13 @@ local function upgrade_session(keys, raw_args)
   -- stylua: ignore
   local raw_lure = redis.call(
     'HMGET', lure_key,
-    'campaign_id'
+    'campaign_id',
+    'is_enabled'
   )
 
   local lure, lure_err = normalize(raw_lure, {
     { name = 'campaign_id', kind = 'str' },
+    { name = 'is_enabled', kind = 'int', min = 0, max = 1 },
   })
 
   if lure_err then

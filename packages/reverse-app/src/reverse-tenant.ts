@@ -2,10 +2,17 @@ import { Logger, Templater, Validator } from '@famir/domain'
 import { type HttpServerAssets, HttpServerContext, HttpServerMiddleware } from '@famir/http-server'
 import { ReverseContextState } from './reverse-context-state.js'
 
+/**
+ * Represents a reverse tenant hooks.
+ *
+ * @category none
+ */
 export type ReverseTenantHooks = Record<string, HttpServerMiddleware>
 
 /**
- * Represents reverse tenant.
+ * Represents a reverse tenant.
+ *
+ * @category none
  */
 export interface ReverseTenant {
   readonly targetLabel: string
@@ -15,6 +22,8 @@ export interface ReverseTenant {
 
 /**
  * Represents constructor for reverse tenant.
+ *
+ * @category none
  */
 export type ReverseTenantClass = new (
   validator: Validator,
@@ -53,7 +62,7 @@ export abstract class BaseReverseTenant implements ReverseTenant {
   abstract init(): this
 
   /**
-   *
+   * Reverse tenant hooks.
    */
   abstract readonly hooks: ReverseTenantHooks
 

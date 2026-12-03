@@ -58,7 +58,7 @@ export const targetPortSchema: JSONSchemaType<number> = {
  */
 export const targetLabelSchema: JSONSchemaType<string> = {
   type: 'string',
-  anyOf: [{ const: '' }, { pattern: '^[a-z\\-_]{2,64}$' }],
+  anyOf: [{ const: '' }, { pattern: '^[a-z0-9\\-_]{2,64}$' }],
 } as const
 
 /**

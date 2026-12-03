@@ -13,11 +13,15 @@ import { ReverseTenant, ReverseTenantClass } from './reverse-tenant.js'
 
 /**
  * DI token for a reverse tenant switch implementation.
+ *
+ * @category none
  */
 export const REVERSE_TENANT_SWITCH = Symbol('ReverseTenantSwitch')
 
 /**
  * Represents the reverse tenant switch.
+ *
+ * @category none
  */
 export class ReverseTenantSwitch {
   /**
@@ -70,7 +74,12 @@ export class ReverseTenantSwitch {
   protected readonly tenants: Map<string, ReverseTenant> = new Map()
 
   /**
+   * Retrieves a tenant for a controller name and target label.
    *
+   * @param controllerName - The controller name.
+   * @param targetLabel - The target label.
+   * @returns The tenant hooks.
+   * @throws HttpServerError If the tenant is not found.
    */
   find(controllerName: string, targetLabel: string): HttpServerMiddleware {
     const tenant = this.tenants.get(targetLabel)

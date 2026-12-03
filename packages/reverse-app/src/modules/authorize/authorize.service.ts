@@ -67,9 +67,15 @@ export class AuthorizeService {
   async readProxy(data: { campaignId: string; proxyId: string }): Promise<EnabledProxyModel> {
     const proxy = await this.proxyRepository.read(data.campaignId, data.proxyId)
 
-    if (!(proxy && ProxyModel.isEnabled(proxy))) {
+    if (!proxy) {
       throw HttpServerError.serviceUnavailable(`Service unavailable`, {
         reason: `Proxy not found`,
+      })
+    }
+
+    if (!ProxyModel.isEnabled(proxy)) {
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Proxy is disabled`,
       })
     }
 
@@ -94,7 +100,7 @@ export class AuthorizeService {
   async findLure(data: { campaignId: string; path: string }): Promise<EnabledLureModel | null> {
     const lure = await this.lureRepository.find(data.campaignId, data.path)
 
-    if (!(lure && LureModel.isEnabled(lure))) {
+    if (!lure || !LureModel.isEnabled(lure)) {
       return null
     }
 
@@ -108,7 +114,7 @@ export class AuthorizeService {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
           throw HttpServerError.serviceUnavailable(`Service unavailable`, {
-            reason: `Campaign not found`,
+            reason: error.message,
           })
         }
 
@@ -126,7 +132,7 @@ export class AuthorizeService {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
           throw HttpServerError.serviceUnavailable(`Service unavailable`, {
-            reason: `Session not found`,
+            reason: error.message,
           })
         }
 
@@ -160,7 +166,7 @@ export class AuthorizeService {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
           throw HttpServerError.serviceUnavailable(`Service unavailable`, {
-            reason: `Session not found`,
+            reason: error.message,
           })
         }
 

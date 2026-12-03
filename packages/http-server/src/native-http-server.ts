@@ -221,9 +221,11 @@ export class NativeHttpServer implements HttpServer {
     res: http.ServerResponse
   ): Promise<void> {
     try {
-      await this.processNormalContext(req, res)
+      const ctx = this.contextFactory.createNormal(req, res)
+
+      await this.processContext(ctx)
     } catch (error) {
-      this.logger.error(`Processing normal context failed`, {
+      this.logger.error(`Processing server request failed`, {
         error: serializeError(error),
       })
 
@@ -256,9 +258,11 @@ export class NativeHttpServer implements HttpServer {
    */
   protected async handleWssConnection(ws: WebSocket, req: http.IncomingMessage): Promise<void> {
     try {
-      await this.processWebSocketContext(ws, req)
+      const ctx = this.contextFactory.createWebSocket(ws, req)
+
+      await this.processContext(ctx)
     } catch (error) {
-      this.logger.error(`Processing websocket context failed`, {
+      this.logger.error(`Processing websocket connection failed`, {
         error: serializeError(error),
       })
 
@@ -267,58 +271,24 @@ export class NativeHttpServer implements HttpServer {
   }
 
   /**
-   * Processes a normal HTTP request through the middleware chain.
+   * Processes a HTTP context through the middleware chain.
    *
-   * @param req - The server request object.
-   * @param res - The server response object.
+   * @param ctx - The server context object.
    * @throws HttpServerError If middleware processing fails.
    * @throws HttpServerError If no response is sent.
    */
-  protected async processNormalContext(
-    req: http.IncomingMessage,
-    res: http.ServerResponse
-  ): Promise<void> {
+  protected async processContext(ctx: HttpServerContext): Promise<void> {
     try {
-      const ctx = this.contextFactory.createNormal(req, res)
-
       await this.executeMiddlewareChain(ctx)
 
       if (!ctx.isComplete) {
         throw HttpServerError.internalError(`Internal error`, {
-          reason: `Incomplete server request`,
-          ctx: ctx.dump(),
+          reason: `Incomplete middleware chain`,
         })
       }
     } catch (error) {
       throw HttpServerError.wrap(error, {
-        req: this.dumpRequest(req),
-      })
-    }
-  }
-
-  /**
-   * Processes a WebSocket connection through the middleware chain.
-   *
-   * @param ws - The WebSocket connection.
-   * @param req - The server request object.
-   * @throws HttpServerError If middleware processing fails.
-   * @throws HttpServerError If no response is sent.
-   */
-  protected async processWebSocketContext(ws: WebSocket, req: http.IncomingMessage): Promise<void> {
-    try {
-      const ctx = this.contextFactory.createWebSocket(ws, req)
-
-      await this.executeMiddlewareChain(ctx)
-
-      if (!ctx.isComplete) {
-        throw HttpServerError.internalError(`Internal error`, {
-          reason: `Incomplete websocket connection`,
-          ctx: ctx.dump(),
-        })
-      }
-    } catch (error) {
-      throw HttpServerError.wrap(error, {
-        req: this.dumpRequest(req),
+        ctx: ctx.dump(),
       })
     }
   }

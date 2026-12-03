@@ -332,15 +332,14 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
   }
 
   get connection(): HttpConnection {
-    const rawForwardedFor = this.requestHeaders.getArray('X-Forwarded-For')
-    const forwardedFor = rawForwardedFor ? rawForwardedFor.join(',') : null
-    const forwardedHost = this.requestHeaders.getString('X-Forwarded-Host') ?? null
-    const forwardedProto = this.requestHeaders.getString('X-Forwarded-Proto') ?? null
+    const forwardedFor = this.requestHeaders.getArray('X-Forwarded-For')
+    const forwardedHost = this.requestHeaders.getString('X-Forwarded-Host')
+    const forwardedProto = this.requestHeaders.getString('X-Forwarded-Proto')
 
     return {
-      server_forwarded_for: forwardedFor,
-      server_forwarded_host: forwardedHost,
-      server_forwarded_proto: forwardedProto,
+      server_forwarded_for: forwardedFor ? forwardedFor.join(',') : null,
+      server_forwarded_host: forwardedHost ?? null,
+      server_forwarded_proto: forwardedProto ?? null,
     }
   }
 
@@ -355,6 +354,7 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
   dump(): object {
     return {
       type: this.type,
+      trace: this.trace,
       method: this.method.get(),
       url: this.url.toRelative(),
       requestHeaders: this.requestHeaders.toObject(),
@@ -363,9 +363,12 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
       responseHeaders: this.responseHeaders.toObject(),
       responseBody: this.responseBody.length,
       isComplete: this.isComplete,
+      host: this.host,
+      clientIp: this.clientIp,
       isBot: this.isBot,
+      userAgent: this.userAgent,
+      connection: this.connection,
       totalTime: this.totalTime,
-      trace: this.trace,
     }
   }
 

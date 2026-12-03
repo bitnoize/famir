@@ -104,7 +104,7 @@ export const campaignLimiterBurstSchema: JSONSchemaType<number> = {
 export const campaignLimiterRateSchema: JSONSchemaType<number> = {
   type: 'integer',
   minimum: 1,
-  maximum: 1000,
+  maximum: 100,
 } as const
 
 /**

@@ -10,6 +10,7 @@ import {
   TargetModel,
   TargetRepository,
 } from '@famir/domain'
+import { BaseService } from '../base/index.js'
 
 /**
  * DI token for the setup-mirror service.
@@ -23,7 +24,7 @@ export const SETUP_MIRROR_SERVICE = Symbol('SetupMirrorService')
  *
  * @category SetupMirror
  */
-export class SetupMirrorService {
+export class SetupMirrorService extends BaseService {
   /**
    * Registers the service as a singleton in the DI container.
    *
@@ -49,7 +50,9 @@ export class SetupMirrorService {
   constructor(
     protected readonly campaignRepository: CampaignRepository,
     protected readonly targetRepository: TargetRepository
-  ) {}
+  ) {
+    super('setupMirror')
+  }
 
   async findTargetLink(data: { mirrorHost: string }): Promise<TargetLink> {
     const targetLink = await this.targetRepository.find(data.mirrorHost)
@@ -102,9 +105,15 @@ export class SetupMirrorService {
   async readTarget(data: { campaignId: string; targetId: string }): Promise<EnabledTargetModel> {
     const target = await this.targetRepository.read(data.campaignId, data.targetId)
 
-    if (!(target && TargetModel.isEnabled(target))) {
+    if (!target) {
       throw HttpServerError.serviceUnavailable(`Service unavailable`, {
         reason: `Target not found`,
+      })
+    }
+
+    if (!TargetModel.isEnabled(target)) {
+      throw HttpServerError.serviceUnavailable(`Service unavailable`, {
+        reason: `Target is disabled`,
       })
     }
 

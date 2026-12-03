@@ -112,7 +112,7 @@ export class CompleteService {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
           throw HttpServerError.serviceUnavailable(`Service unavailable`, {
-            reason: `Campaign not found`,
+            reason: error.message,
           })
         }
 
@@ -145,7 +145,7 @@ export class CompleteService {
       if (error instanceof DatabaseError) {
         if (error.isNotFound) {
           throw HttpServerError.serviceUnavailable(`Service unavailable`, {
-            reason: `Campaign not found`,
+            reason: error.message,
           })
         }
 

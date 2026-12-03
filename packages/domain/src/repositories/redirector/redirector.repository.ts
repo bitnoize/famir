@@ -20,7 +20,7 @@ export interface RedirectorRepository {
    *
    * The redirector is created with an empty `fields` array,
    * meaning it is initially 'loose' (accepts any parameters).
-   * Use {@link appendFields} or {@link removeFields} to manage required fields.
+   * Use {@link appendFields} or {@link clearFields} to manage required fields.
    *
    * @param campaignId - The ID of the campaign to create the redirector in.
    * @param redirectorId - The new redirector ID to create.

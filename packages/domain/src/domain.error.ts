@@ -44,6 +44,8 @@ export abstract class DomainError extends Error {
 
 /**
  * Error class for application lifecycle.
+ *
+ * @category none
  */
 export class LifecycleError extends DomainError {
   /**

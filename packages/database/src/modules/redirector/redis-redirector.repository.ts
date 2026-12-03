@@ -78,7 +78,7 @@ export class RedisRedirectorRepository extends RedisBaseRepository implements Re
         params: {
           campaignId,
           redirectorId,
-          page: page,
+          page,
           lockSecret: '********',
         },
       })

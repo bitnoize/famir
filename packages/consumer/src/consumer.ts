@@ -10,6 +10,8 @@ export type RedisConsumerConnection = Redis
 
 /**
  * All consumer queue names type.
+ *
+ * @category none
  */
 export type ConsumerQueueNames = AnalyzeQueueName | WebhookQueueName
 
