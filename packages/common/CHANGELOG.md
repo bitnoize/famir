@@ -1,5 +1,11 @@
 # @famir/common
 
+## 0.0.12
+
+### Patch Changes
+
+- Update ajv dep.
+
 ## 0.0.11
 
 ### Patch Changes

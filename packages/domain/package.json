@@ -1,7 +1,7 @@
 {
   "name": "@famir/domain",
   "type": "module",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Domain layer",
   "keywords": [
     "famir",

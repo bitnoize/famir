@@ -1,5 +1,14 @@
 # @famir/repl-server
 
+## 0.0.11
+
+### Patch Changes
+
+- Update yargs-parser dep.
+- Updated dependencies:
+  - @famir/common@0.0.12
+  - @famir/domain@0.0.9
+
 ## 0.0.10
 
 ### Patch Changes

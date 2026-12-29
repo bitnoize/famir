@@ -1,5 +1,17 @@
 # @famir/actions-app
 
+## 0.0.10
+
+### Patch Changes
+
+- Database models renamed to entities.
+- Updated dependencies:
+  - @famir/common@0.0.12
+  - @famir/validator@0.0.10
+  - @famir/domain@0.0.9
+  - @famir/templater@0.0.10
+  - @famir/database@0.0.16
+
 ## 0.0.9
 
 ### Patch Changes

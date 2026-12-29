@@ -1,5 +1,13 @@
 # @famir/domain
 
+## 0.0.9
+
+### Patch Changes
+
+- Complete websocket support.
+- Database models renamed to entities.
+- Remove connection settings from target entity.
+
 ## 0.0.8
 
 ### Patch Changes

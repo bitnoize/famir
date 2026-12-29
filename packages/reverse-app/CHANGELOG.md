@@ -1,5 +1,21 @@
 # @famir/reverse-app
 
+## 0.0.18
+
+### Patch Changes
+
+- Complete websocket support.
+- Database models renamed to entities.
+- Updated dependencies:
+  - @famir/common@0.0.12
+  - @famir/validator@0.0.10
+  - @famir/domain@0.0.9
+  - @famir/http-client@0.0.13
+  - @famir/http-server@0.0.16
+  - @famir/http-tools@0.0.20
+  - @famir/templater@0.0.10
+  - @famir/database@0.0.16
+
 ## 0.0.17
 
 ### Patch Changes

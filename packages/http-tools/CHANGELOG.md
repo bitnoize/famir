@@ -1,5 +1,15 @@
 # @famir/http-tools
 
+## 0.0.20
+
+### Patch Changes
+
+- Complete websocket support.
+- Update tough-cookie, sanitize-html, qs, isbot and iconv-lite deps.
+- Updated dependencies:
+  - @famir/common@0.0.12
+  - @famir/domain@0.0.9
+
 ## 0.0.19
 
 ### Patch Changes

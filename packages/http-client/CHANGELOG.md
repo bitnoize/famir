@@ -1,5 +1,16 @@
 # @famir/http-client
 
+## 0.0.13
+
+### Patch Changes
+
+- Complete websocket support.
+- New Wreq-based http-client implementation.
+- Updated dependencies:
+  - @famir/common@0.0.12
+  - @famir/domain@0.0.9
+  - @famir/http-tools@0.0.20
+
 ## 0.0.12
 
 ### Patch Changes
