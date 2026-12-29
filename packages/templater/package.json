@@ -40,6 +40,6 @@
   "dependencies": {
     "@famir/common": "*",
     "@famir/domain": "*",
-    "eta": "^4.6.1"
+    "eta": "^4.6.2"
   }
 }

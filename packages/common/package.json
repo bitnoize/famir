@@ -39,7 +39,7 @@
   },
   "homepage": "https://docs.fake-mirrors.net",
   "dependencies": {
-    "ajv": "^8.18.0",
+    "ajv": "^8.21.0",
     "serialize-error": "^13.0.2"
   }
 }

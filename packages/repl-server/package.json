@@ -38,9 +38,9 @@
   },
   "homepage": "https://docs.fake-mirrors.net",
   "dependencies": {
-    "@famir/domain": "*",
     "@famir/common": "*",
-    "yargs-parser": "^22.0.0"
+    "@famir/domain": "*",
+    "yargs-parser": "^22.0.1"
   },
   "devDependencies": {
     "@types/yargs-parser": "^21.0.3"
