@@ -2,7 +2,7 @@ import { DIContainer } from '@famir/common'
 import {
   Logger,
   LOGGER,
-  RedirectorModel,
+  RedirectorEntity,
   TEMPLATER,
   Templater,
   Validator,
@@ -104,7 +104,7 @@ export class RedirectorController extends BaseController {
           redirectorId,
         })
 
-        this.showRedirectorModel(console, redirector)
+        this.showRedirectorEntity(console, redirector)
       }
     )
 
@@ -130,7 +130,7 @@ export class RedirectorController extends BaseController {
     return this
   }
 
-  private showRedirectorModel(console: Console, redirector: RedirectorModel) {
+  private showRedirectorEntity(console: Console, redirector: RedirectorEntity) {
     console.table({
       campaignId: redirector.campaignId,
       redirectorId: redirector.redirectorId,
@@ -142,14 +142,14 @@ export class RedirectorController extends BaseController {
     console.log(`Required fields: ${redirector.fields.join(', ')}`)
   }
 
-  private showRedirectorCollection(console: Console, redirectors: RedirectorModel[]) {
+  private showRedirectorCollection(console: Console, redirectors: RedirectorEntity[]) {
     console.table(
       redirectors.map((redirector) => {
         return {
           //campaignId: redirector.campaignId,
           redirectorId: redirector.redirectorId,
           lureCount: redirector.lureCount,
-          createdAt: redirector.createdAt.toISOString(),
+          //createdAt: redirector.createdAt.toISOString(),
         }
       })
     )

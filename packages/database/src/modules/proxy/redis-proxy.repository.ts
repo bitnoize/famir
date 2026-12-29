@@ -8,7 +8,7 @@ import {
   Logger,
   LOGGER,
   PROXY_REPOSITORY,
-  ProxyModel,
+  ProxyEntity,
   ProxyRepository,
   Validator,
   VALIDATOR,
@@ -85,15 +85,15 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
     }
   }
 
-  async read(campaignId: string, proxyId: string): Promise<ProxyModel | null> {
+  async read(campaignId: string, proxyId: string): Promise<ProxyEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_proxy(
+      const rawEntity = await this.connection.famir.read_proxy(
         this.options.prefix,
         campaignId,
         proxyId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -175,7 +175,7 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
     }
   }
 
-  async list(campaignId: string): Promise<ProxyModel[] | null> {
+  async list(campaignId: string): Promise<ProxyEntity[] | null> {
     try {
       const index = await this.connection.famir.read_proxy_index(this.options.prefix, campaignId)
 
@@ -204,39 +204,41 @@ export class RedisProxyRepository extends RedisBaseRepository implements ProxyRe
   }
 
   /**
-   * Converts raw Redis data to a proxy model.
+   * Converts raw Redis data to a proxy entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The proxy model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The proxy entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): ProxyModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): ProxyEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawProxy>('database-raw-proxy', rawModel)
+    this.validateReply<RawProxy>('database-raw-proxy', rawEntity)
 
-    return new ProxyModel(
-      rawModel.campaign_id,
-      rawModel.proxy_id,
-      rawModel.url,
-      rawModel.is_enabled,
-      rawModel.message_count,
-      new Date(rawModel.created_at)
+    return new ProxyEntity(
+      rawEntity.campaign_id,
+      rawEntity.proxy_id,
+      rawEntity.url,
+      rawEntity.is_enabled,
+      rawEntity.message_count,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts a list of raw Redis data to a list of proxy models.
+   * Converts a list of raw Redis data to a list of proxy entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of proxy models.
+   * @returns The array of proxy entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): ProxyModel[] {
+  protected buildCollection(rawCollection: unknown): ProxyEntity[] {
     this.validateArrayReply(rawCollection)
 
-    return rawCollection.map((rawModel) => this.buildModel(rawModel)).filter(ProxyModel.isNotNull)
+    return rawCollection
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(ProxyEntity.isNotNull)
   }
 }

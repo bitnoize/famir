@@ -1,9 +1,9 @@
 import { DIContainer } from '@famir/common'
 import {
-  FullMessageModel,
+  FullMessageEntity,
   Logger,
   LOGGER,
-  MessageModel,
+  MessageEntity,
   TEMPLATER,
   Templater,
   Validator,
@@ -132,7 +132,7 @@ export class MessageController extends BaseController {
           messageId,
         })
 
-        this.showMessageModel(
+        this.showMessageEntity(
           console,
           message,
           args.showHeaders,
@@ -201,9 +201,9 @@ export class MessageController extends BaseController {
     return this
   }
 
-  private showMessageModel(
+  private showMessageEntity(
     console: Console,
-    message: FullMessageModel,
+    message: FullMessageEntity,
     showHeaders: boolean,
     showConnection: boolean,
     showPayload: boolean
@@ -245,7 +245,7 @@ export class MessageController extends BaseController {
     }
   }
 
-  private showMessageCollection(console: Console, messages: MessageModel[]) {
+  private showMessageCollection(console: Console, messages: MessageEntity[]) {
     console.table(
       messages.map((message) => {
         return {

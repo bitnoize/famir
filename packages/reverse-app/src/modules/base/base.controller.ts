@@ -1,9 +1,9 @@
 import {
-  EnabledTargetModel,
+  EnabledTargetEntity,
   HttpClientError,
   HttpServerError,
   Logger,
-  RedirectorModel,
+  RedirectorEntity,
   Templater,
   TemplaterData,
   Validator,
@@ -69,10 +69,13 @@ export abstract class BaseController {
     ctx.setState<T, K>(key, value)
   }
 
-  protected async sendNoContent(ctx: HttpServerContext, status = 204): Promise<void> {
+  protected async sendPreflightCors(
+    ctx: HttpServerContext,
+    target: EnabledTargetEntity
+  ): Promise<void> {
     ctx.sureNormal()
 
-    ctx.status.set(status)
+    ctx.status.set(204)
 
     ctx.responseBody.reset()
 
@@ -83,30 +86,14 @@ export abstract class BaseController {
       'Access-Control-Allow-Methods': '*',
       'Access-Control-Allow-Headers': '*',
       'Access-Control-Expose-Headers': '*',
-      'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Max-Age': '86400',
     })
 
-    await ctx.sendResponse()
-  }
-
-  protected async sendPreflightCors(ctx: HttpServerContext, status = 204): Promise<void> {
-    ctx.sureNormal()
-
-    ctx.status.set(status)
-
-    ctx.responseBody.reset()
-
-    ctx.responseHeaders.merge({
-      'Content-Type': 'text/plain',
-      'Content-Length': ctx.responseBody.length.toString(),
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': '*',
-      'Access-Control-Allow-Headers': '*',
-      'Access-Control-Expose-Headers': '*',
-      'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Max-Age': '86400',
-    })
+    if (target.mirrorSecure) {
+      ctx.responseHeaders.merge({
+        'Access-Control-Allow-Credentials': 'true',
+      })
+    }
 
     await ctx.sendResponse()
   }
@@ -132,7 +119,7 @@ export abstract class BaseController {
     await this.sendRedirectTo(ctx, '/')
   }
 
-  protected async sendMainPage(ctx: HttpServerContext, target: EnabledTargetModel): Promise<void> {
+  protected async sendMainPage(ctx: HttpServerContext, target: EnabledTargetEntity): Promise<void> {
     ctx.sureNormal()
 
     if (target.mainPage && ctx.method.is(['GET', 'HEAD'])) {
@@ -161,7 +148,7 @@ export abstract class BaseController {
 
   protected async sendNotFoundPage(
     ctx: HttpServerContext,
-    target: EnabledTargetModel
+    target: EnabledTargetEntity
   ): Promise<void> {
     ctx.sureNormal()
 
@@ -217,7 +204,7 @@ export abstract class BaseController {
 
   protected async sendFaviconIco(
     ctx: HttpServerContext,
-    target: EnabledTargetModel
+    target: EnabledTargetEntity
   ): Promise<void> {
     ctx.sureNormal()
 
@@ -245,7 +232,10 @@ export abstract class BaseController {
     }
   }
 
-  protected async sendRobotsTxt(ctx: HttpServerContext, target: EnabledTargetModel): Promise<void> {
+  protected async sendRobotsTxt(
+    ctx: HttpServerContext,
+    target: EnabledTargetEntity
+  ): Promise<void> {
     ctx.sureNormal()
 
     if (target.robotsTxt && ctx.method.is(['GET', 'HEAD'])) {
@@ -274,7 +264,7 @@ export abstract class BaseController {
 
   protected async sendSitemapXml(
     ctx: HttpServerContext,
-    target: EnabledTargetModel
+    target: EnabledTargetEntity
   ): Promise<void> {
     ctx.sureNormal()
 
@@ -284,7 +274,7 @@ export abstract class BaseController {
       ctx.status.set(200)
 
       const sitemapXml = this.templater.render(asset, {
-        baseloc: target.mirrorUrl,
+        baseloc: target.mirrorUrl(ctx.mode),
         lastmod: target.createdAt.toISOString().slice(0, 10),
       })
       ctx.responseBody.setText(sitemapXml)
@@ -308,8 +298,8 @@ export abstract class BaseController {
 
   protected async sendRedirectorPage(
     ctx: HttpServerContext,
-    target: EnabledTargetModel,
-    redirector: RedirectorModel,
+    target: EnabledTargetEntity,
+    redirector: RedirectorEntity,
     data: TemplaterData
   ): Promise<void> {
     ctx.sureNormal()
@@ -341,7 +331,7 @@ export abstract class BaseController {
 
   protected async sendCloakingSite(
     ctx: HttpServerContext,
-    target: EnabledTargetModel
+    target: EnabledTargetEntity
   ): Promise<void> {
     if (ctx.url.isPath('/')) {
       await this.sendMainPage(ctx, target)

@@ -7,6 +7,7 @@ import {
   HttpError,
   HttpJson,
   HttpMethod,
+  HttpMode,
   HttpPayload,
   HttpQueryString,
   HttpText,
@@ -41,23 +42,6 @@ type HttpMessageInterceptors = Array<[string, HttpMessageInterceptor]>
  * Supports both normal HTTP and WebSocket messages with interceptor pipelines.
  */
 export class HttpMessage {
-  /**
-   * Factory method to create a message by type.
-   *
-   * @param type - The message type.
-   * @returns A new message instance.
-   * @throws Error If the message type is unknown.
-   */
-  static create(type: string): HttpMessage {
-    if (type === 'normal') {
-      return new HttpMessage('normal-simple')
-    } else if (type === 'websocket') {
-      return new HttpMessage('websocket')
-    } else {
-      throw new Error(`Message type not known: ${type}`)
-    }
-  }
-
   #type: HttpType
 
   /** Request method wrapper. */
@@ -87,10 +71,10 @@ export class HttpMessage {
   /**
    * Creates a new message instance.
    *
-   * @param type - The message type.
+   * @param mode - The variant of HTTP interaction.
    */
-  constructor(type: HttpType) {
-    this.#type = type
+  constructor(readonly mode: HttpMode) {
+    this.#type = this.modeToDefaultType[mode]
 
     this.method = HttpMethodWrap.fromScratch()
     this.url = HttpUrlWrap.fromScratch()
@@ -139,15 +123,12 @@ export class HttpMessage {
   /**
    * Sets the message type with validation.
    *
-   * The type can only be changed to a compatible type based on the current type.
-   *
    * @param value - The new message type.
    * @throws Error If the type transition is invalid.
    */
   set type(value: HttpType) {
-    if (!arrayIncludes(this.typesSwitch[this.type], value)) {
-      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-      throw new Error(`Wrong message type switch: ${this.type} => ${value}`)
+    if (!arrayIncludes(this.modeToAvailableTypes[this.mode], value)) {
+      throw new Error(`Wrong message type switch`)
     }
 
     this.#type = value
@@ -175,9 +156,7 @@ export class HttpMessage {
    */
   mergeConnection(connection: HttpConnection): this {
     Object.entries(connection).forEach(([name, value]) => {
-      if (value != null) {
-        this.connection[name] = value
-      }
+      this.connection[name] = value
     })
 
     return this
@@ -257,7 +236,7 @@ export class HttpMessage {
     return this.isContentType(contentType, name)
   }
 
-  protected isContentType(contentType: HttpContentType | null, name: HttpContentTypeName): boolean {
+  private isContentType(contentType: HttpContentType | null, name: HttpContentTypeName): boolean {
     return contentType ? this.#contentTypes[name].includes(contentType.type) : false
   }
 
@@ -879,22 +858,25 @@ export class HttpMessage {
     return rewriteUrl(text, rev, targets, this.#rewriteUrlSchemes)
   }
 
-  protected sureNotReady() {
+  private sureNotReady() {
     if (this.isReady) {
       throw new Error(`Message is ready`)
     }
   }
 
-  protected sureIsReady() {
+  private sureIsReady() {
     if (!this.isReady) {
       throw new Error(`Message not ready`)
     }
   }
 
-  protected typesSwitch: Record<HttpType, HttpType[]> = {
-    'normal-simple': [...HTTP_TYPES_NORMAL],
-    'normal-stream-request': [...HTTP_TYPES_NORMAL],
-    'normal-stream-response': [...HTTP_TYPES_NORMAL],
-    'websocket': [...HTTP_TYPES_WEBSOCKET],
-  } as const
+  private readonly modeToDefaultType: Record<HttpMode, HttpType> = {
+    normal: 'normal-simple',
+    websocket: 'websocket',
+  }
+
+  private readonly modeToAvailableTypes: Record<HttpMode, readonly HttpType[]> = {
+    normal: HTTP_TYPES_NORMAL,
+    websocket: HTTP_TYPES_WEBSOCKET,
+  }
 }

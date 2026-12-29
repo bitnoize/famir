@@ -1,5 +1,5 @@
+import { TargetEntity } from './target.entity.js'
 import { TargetAccessLevel, TargetHosts, TargetLink } from './target.js'
-import { TargetModel } from './target.model.js'
 
 /**
  * DI token for a target repository implementation.
@@ -33,17 +33,11 @@ export interface TargetRepository {
    * @param mirrorSub - The mirror subdomain.
    * @param mirrorPort - The mirror server port.
    * @param label - The label for categorization.
-   * @param connectTimeout - The connection timeout in milliseconds.
-   * @param simpleTimeout - The simple request timeout in milliseconds.
-   * @param streamTimeout - The streaming request timeout in milliseconds.
-   * @param headersSizeLimit - The maximum headers size in bytes.
-   * @param bodySizeLimit - The maximum body size in bytes.
    * @param mainPage - The custom main page content.
    * @param notFoundPage - The custom not-found page content.
    * @param faviconIco - The custom favicon.ico content.
    * @param robotsTxt - The custom robots.txt content.
    * @param sitemapXml - The custom sitemap.xml content.
-   * @param allowWebSockets - The flag indicating if WebSocket connections allowed.
    * @param lockSecret - The campaign lock secret obtained from {@link CampaignRepository.lock}.
    * @throws DatabaseError If the campaign does not exist.
    * @throws DatabaseError If the campaign is not locked.
@@ -65,17 +59,11 @@ export interface TargetRepository {
     mirrorSub: string,
     mirrorPort: number,
     label: string,
-    connectTimeout: number,
-    simpleTimeout: number,
-    streamTimeout: number,
-    headersSizeLimit: number,
-    bodySizeLimit: number,
     mainPage: string,
     notFoundPage: string,
     faviconIco: string,
     robotsTxt: string,
     sitemapXml: string,
-    allowWebSockets: boolean,
     lockSecret: string
   ): Promise<void>
 
@@ -84,10 +72,10 @@ export interface TargetRepository {
    *
    * @param campaignId - The ID of the campaign containing the target.
    * @param targetId - The target ID to read.
-   * @returns The target model, or `null` if the target is not found.
+   * @returns The target entity, or `null` if the target is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string, targetId: string): Promise<TargetModel | null>
+  read(campaignId: string, targetId: string): Promise<TargetEntity | null>
 
   /**
    * Reads all target hosts across all campaigns.
@@ -117,17 +105,11 @@ export interface TargetRepository {
    *
    * @param campaignId - The ID of the campaign containing the target.
    * @param targetId - The target ID to update.
-   * @param connectTimeout - The connection timeout in milliseconds.
-   * @param simpleTimeout - The simple request timeout in milliseconds.
-   * @param streamTimeout - The streaming request timeout in milliseconds.
-   * @param headersSizeLimit - The maximum headers size in bytes.
-   * @param bodySizeLimit - The maximum body size in bytes.
    * @param mainPage - The custom main page content.
    * @param notFoundPage - The custom not-found page content.
    * @param faviconIco - The custom favicon.ico content.
    * @param robotsTxt - The custom robots.txt content.
    * @param sitemapXml - The custom sitemap.xml content.
-   * @param allowWebSockets - The flag indicating if WebSocket connections allowed.
    * @param lockSecret - The campaign lock secret obtained from {@link CampaignRepository.lock}.
    * @throws DatabaseError If the campaign does not exist.
    * @throws DatabaseError If the campaign is not locked.
@@ -138,17 +120,11 @@ export interface TargetRepository {
   update(
     campaignId: string,
     targetId: string,
-    connectTimeout: number,
-    simpleTimeout: number,
-    streamTimeout: number,
-    headersSizeLimit: number,
-    bodySizeLimit: number,
     mainPage: string,
     notFoundPage: string,
     faviconIco: string,
     robotsTxt: string,
     sitemapXml: string,
-    allowWebSockets: boolean,
     lockSecret: string
   ): Promise<void>
 
@@ -208,8 +184,8 @@ export interface TargetRepository {
    * Targets are ordered by creation time (oldest first).
    *
    * @param campaignId - The ID of the campaign to list targets for.
-   * @returns The array of target models, or `null` if the campaign does not exist.
+   * @returns The array of target entities, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string): Promise<TargetModel[] | null>
+  list(campaignId: string): Promise<TargetEntity[] | null>
 }

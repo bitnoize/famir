@@ -1,21 +1,21 @@
 /**
- * Represents the campaign model.
+ * Represents the campaign entity.
  *
  * @category Campaign Repository
  */
-export class CampaignModel {
+export class CampaignEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends CampaignModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends CampaignEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Creates a new campaign model instance.
+   * Creates a new campaign entity instance.
    *
    * @param campaignId - The unique identifier for the campaign.
    * @param mirrorDomain - The public-facing mirror domain for the campaign.

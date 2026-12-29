@@ -1,13 +1,13 @@
 import { DIContainer } from '@famir/common'
 import {
   CAMPAIGN_REPOSITORY,
-  CampaignModel,
+  CampaignEntity,
   CampaignRepository,
-  EnabledTargetModel,
+  EnabledTargetEntity,
   HttpServerError,
   TARGET_REPOSITORY,
+  TargetEntity,
   TargetLink,
-  TargetModel,
   TargetRepository,
 } from '@famir/domain'
 import { BaseService } from '../base/index.js'
@@ -90,7 +90,7 @@ export class SetupMirrorService extends BaseService {
     }
   }
 
-  async readCampaign(data: { campaignId: string }): Promise<CampaignModel> {
+  async readCampaign(data: { campaignId: string }): Promise<CampaignEntity> {
     const campaign = await this.campaignRepository.read(data.campaignId)
 
     if (!campaign) {
@@ -102,7 +102,7 @@ export class SetupMirrorService extends BaseService {
     return campaign
   }
 
-  async readTarget(data: { campaignId: string; targetId: string }): Promise<EnabledTargetModel> {
+  async readTarget(data: { campaignId: string; targetId: string }): Promise<EnabledTargetEntity> {
     const target = await this.targetRepository.read(data.campaignId, data.targetId)
 
     if (!target) {
@@ -111,7 +111,7 @@ export class SetupMirrorService extends BaseService {
       })
     }
 
-    if (!TargetModel.isEnabled(target)) {
+    if (!TargetEntity.isEnabled(target)) {
       throw HttpServerError.serviceUnavailable(`Service unavailable`, {
         reason: `Target is disabled`,
       })
@@ -120,7 +120,7 @@ export class SetupMirrorService extends BaseService {
     return target
   }
 
-  async listTargets(data: { campaignId: string }): Promise<TargetModel[]> {
+  async listTargets(data: { campaignId: string }): Promise<TargetEntity[]> {
     const targets = await this.targetRepository.list(data.campaignId)
 
     if (!targets) {

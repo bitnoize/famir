@@ -62,6 +62,10 @@ export class ReverseTenantSwitch {
     for (const tenantClass of tenantClasses) {
       const tenant = new tenantClass(this.validator, this.logger, this.templater, this.assets)
 
+      if (!tenant.targetLabel) {
+        throw new Error(`Tenant has wrong label`)
+      }
+
       if (this.tenants.has(tenant.targetLabel)) {
         throw new Error(`Tenant already exists: ${tenant.targetLabel}`)
       }
@@ -86,16 +90,17 @@ export class ReverseTenantSwitch {
 
     if (!tenant) {
       throw HttpServerError.serviceUnavailable(`Service unavailable`, {
-        reason: `Tenant not found`,
-        controllerName,
-        targetLabel,
+        reason: `Tenant not configured`,
+        tenant: {
+          targetLabel,
+        },
       })
     }
 
     return tenant.hooks[controllerName] ?? this.skipHook
   }
 
-  protected readonly skipHook: HttpServerMiddleware = async (ctx, next) => {
+  private readonly skipHook: HttpServerMiddleware = async (ctx, next) => {
     await next()
   }
 }

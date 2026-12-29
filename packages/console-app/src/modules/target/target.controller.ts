@@ -2,7 +2,7 @@ import { DIContainer } from '@famir/common'
 import {
   Logger,
   LOGGER,
-  TargetModel,
+  TargetEntity,
   TEMPLATER,
   Templater,
   Validator,
@@ -109,7 +109,7 @@ export class TargetController extends BaseController {
           targetId,
         })
 
-        this.showTargetModel(console, target)
+        this.showTargetEntity(console, target)
       }
     )
 
@@ -149,43 +149,37 @@ export class TargetController extends BaseController {
     return this
   }
 
-  private showTargetModel(console: Console, target: TargetModel) {
+  private showTargetEntity(console: Console, target: TargetEntity) {
     console.table({
       campaignId: target.campaignId,
       targetId: target.targetId,
       accessLevel: target.accessLevel,
-      donor: target.donorUrl,
-      mirror: target.mirrorUrl,
+      donor: target.donorHost,
+      mirror: target.mirrorHost,
       label: target.label,
-      connectTimeout: target.connectTimeout,
-      simpleTimeout: target.simpleTimeout,
-      streamTimeout: target.streamTimeout,
-      headersSizeLimit: target.headersSizeLimit,
-      bodySizeLimit: target.bodySizeLimit,
       mainPage: target.mainPage,
       notFoundPage: target.notFoundPage,
       faviconIco: target.faviconIco,
       robotsTxt: target.robotsTxt,
       sitemapXml: target.sitemapXml,
-      allowWebSockets: target.allowWebSockets,
       isEnabled: target.isEnabled,
       messageCount: target.messageCount,
       createdAt: target.createdAt.toISOString(),
     })
   }
 
-  private showTargetCollection(console: Console, targets: TargetModel[]) {
+  private showTargetCollection(console: Console, targets: TargetEntity[]) {
     console.table(
       targets.map((target) => {
         return {
           //campaignId: target.campaignId,
           targetId: target.targetId,
           accessLevel: target.accessLevel,
-          //donor: target.donorUrl,
-          //mirror: target.mirrorUrl,
+          donor: target.donorHost,
+          mirror: target.mirrorHost,
           isEnabled: target.isEnabled,
           messageCount: target.messageCount,
-          createdAt: target.createdAt.toISOString(),
+          //createdAt: target.createdAt.toISOString(),
         }
       })
     )

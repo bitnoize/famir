@@ -3,6 +3,7 @@ import http from 'node:http'
 import type WebSocket from 'ws'
 import {
   HttpServerContext,
+  HttpServerContextOptions,
   HttpServerNormalContext,
   HttpServerWebSocketContext,
 } from './http-server-context.js'
@@ -35,10 +36,15 @@ export class HttpServerContextFactory {
    *
    * @param req - The server request object.
    * @param res - The server response object.
+   * @param options - The server context settings object.
    * @returns The created HTTP context.
    */
-  createNormal(req: http.IncomingMessage, res: http.ServerResponse): HttpServerContext {
-    return new HttpServerNormalContext(req, res)
+  createNormal(
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+    options: HttpServerContextOptions
+  ): HttpServerContext {
+    return new HttpServerNormalContext(req, res, options)
   }
 
   /**
@@ -48,7 +54,11 @@ export class HttpServerContextFactory {
    * @param req - The server request object.
    * @returns The created HTTP context.
    */
-  createWebSocket(ws: WebSocket, req: http.IncomingMessage): HttpServerContext {
-    return new HttpServerWebSocketContext(ws, req)
+  createWebSocket(
+    ws: WebSocket,
+    req: http.IncomingMessage,
+    options: HttpServerContextOptions
+  ): HttpServerContext {
+    return new HttpServerWebSocketContext(ws, req, options)
   }
 }

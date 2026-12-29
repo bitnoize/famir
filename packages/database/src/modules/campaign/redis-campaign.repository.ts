@@ -2,8 +2,8 @@ import { DIContainer, randomIdent } from '@famir/common'
 import {
   CAMPAIGN_LOCK_TIMEOUT,
   CAMPAIGN_REPOSITORY,
+  CampaignEntity,
   CampaignLimiter,
-  CampaignModel,
   CampaignRepository,
   CONFIG,
   Config,
@@ -110,11 +110,11 @@ export class RedisCampaignRepository extends RedisBaseRepository implements Camp
     }
   }
 
-  async read(campaignId: string): Promise<CampaignModel | null> {
+  async read(campaignId: string): Promise<CampaignEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_campaign(this.options.prefix, campaignId)
+      const rawEntity = await this.connection.famir.read_campaign(this.options.prefix, campaignId)
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -278,7 +278,7 @@ export class RedisCampaignRepository extends RedisBaseRepository implements Camp
     }
   }
 
-  async list(): Promise<CampaignModel[]> {
+  async list(): Promise<CampaignEntity[]> {
     try {
       const index = await this.connection.famir.read_campaign_index(this.options.prefix)
 
@@ -328,58 +328,58 @@ export class RedisCampaignRepository extends RedisBaseRepository implements Camp
   }
 
   /**
-   * Converts raw Redis data to a campaign model.
+   * Converts raw Redis data to a campaign entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The campaign model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The campaign entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): CampaignModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): CampaignEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawCampaign>('database-raw-campaign', rawModel)
+    this.validateReply<RawCampaign>('database-raw-campaign', rawEntity)
 
-    return new CampaignModel(
-      rawModel.campaign_id,
-      rawModel.mirror_domain,
-      rawModel.description,
-      rawModel.crypt_secret,
-      rawModel.upgrade_session_path,
-      rawModel.session_cookie_name,
-      rawModel.session_expire,
-      rawModel.new_session_expire,
-      rawModel.message_expire,
-      rawModel.limiter_burst,
-      rawModel.limiter_rate,
-      rawModel.is_locked,
-      rawModel.flags,
-      rawModel.proxy_index,
-      rawModel.target_index,
-      rawModel.redirector_index,
-      rawModel.lure_index,
-      rawModel.session_count,
-      rawModel.session_history,
-      rawModel.message_count,
-      rawModel.message_history,
-      new Date(rawModel.created_at)
+    return new CampaignEntity(
+      rawEntity.campaign_id,
+      rawEntity.mirror_domain,
+      rawEntity.description,
+      rawEntity.crypt_secret,
+      rawEntity.upgrade_session_path,
+      rawEntity.session_cookie_name,
+      rawEntity.session_expire,
+      rawEntity.new_session_expire,
+      rawEntity.message_expire,
+      rawEntity.limiter_burst,
+      rawEntity.limiter_rate,
+      rawEntity.is_locked,
+      rawEntity.flags,
+      rawEntity.proxy_index,
+      rawEntity.target_index,
+      rawEntity.redirector_index,
+      rawEntity.lure_index,
+      rawEntity.session_count,
+      rawEntity.session_history,
+      rawEntity.message_count,
+      rawEntity.message_history,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts a list of raw Redis data to a list of campaign models.
+   * Converts a list of raw Redis data to a list of campaign entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of campaign models.
+   * @returns The array of campaign entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): CampaignModel[] {
+  protected buildCollection(rawCollection: unknown): CampaignEntity[] {
     this.validateArrayReply(rawCollection)
 
     return rawCollection
-      .map((rawModel) => this.buildModel(rawModel))
-      .filter(CampaignModel.isNotNull)
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(CampaignEntity.isNotNull)
   }
 
   /**

@@ -1,2 +1,2 @@
-export * from './proxy.model.js'
+export * from './proxy.entity.js'
 export * from './proxy.repository.js'

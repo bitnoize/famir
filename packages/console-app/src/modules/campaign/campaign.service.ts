@@ -1,7 +1,7 @@
 import { DIContainer } from '@famir/common'
 import {
   CAMPAIGN_REPOSITORY,
-  CampaignModel,
+  CampaignEntity,
   CampaignRepository,
   DatabaseError,
   LURE_REPOSITORY,
@@ -9,11 +9,11 @@ import {
   PROXY_REPOSITORY,
   ProxyRepository,
   REDIRECTOR_REPOSITORY,
-  RedirectorModel,
+  RedirectorEntity,
   RedirectorRepository,
   ReplServerError,
   TARGET_REPOSITORY,
-  TargetModel,
+  TargetEntity,
   TargetRepository,
 } from '@famir/domain'
 import {
@@ -127,17 +127,11 @@ export class CampaignService {
           target.mirrorSub,
           target.mirrorPort,
           target.label,
-          target.connectTimeout,
-          target.simpleTimeout,
-          target.streamTimeout,
-          target.headersSizeLimit,
-          target.bodySizeLimit,
           target.mainPage,
           target.notFoundPage,
           target.faviconIco,
           target.robotsTxt,
           target.sitemapXml,
-          target.allowWebSockets,
           lockSecret
         )
 
@@ -189,7 +183,7 @@ export class CampaignService {
   /**
    * Reads the campaign by its ID.
    */
-  async read(data: { campaignId: string }): Promise<CampaignModel> {
+  async read(data: { campaignId: string }): Promise<CampaignEntity> {
     const campaign = await this.campaignRepository.read(data.campaignId)
 
     if (!campaign) {
@@ -247,7 +241,7 @@ export class CampaignService {
 
       const createTargets: CampaignPresetTarget[] = []
       const updateTargets: CampaignPresetTarget[] = []
-      const deleteTargets: TargetModel[] = []
+      const deleteTargets: TargetEntity[] = []
 
       targets.forEach((target) => {
         const exists = origTargets.some((origTarget) => origTarget.targetId === target.targetId)
@@ -280,17 +274,11 @@ export class CampaignService {
           target.mirrorSub,
           target.mirrorPort,
           target.label,
-          target.connectTimeout,
-          target.simpleTimeout,
-          target.streamTimeout,
-          target.headersSizeLimit,
-          target.bodySizeLimit,
           target.mainPage,
           target.notFoundPage,
           target.faviconIco,
           target.robotsTxt,
           target.sitemapXml,
-          target.allowWebSockets,
           lockSecret
         )
 
@@ -303,17 +291,11 @@ export class CampaignService {
         await this.targetRepository.update(
           campaign.campaignId,
           target.targetId,
-          target.connectTimeout,
-          target.simpleTimeout,
-          target.streamTimeout,
-          target.headersSizeLimit,
-          target.bodySizeLimit,
           target.mainPage,
           target.notFoundPage,
           target.faviconIco,
           target.robotsTxt,
           target.sitemapXml,
-          target.allowWebSockets,
           lockSecret
         )
 
@@ -334,7 +316,7 @@ export class CampaignService {
 
       const createRedirectors: CampaignPresetRedirector[] = []
       const updateRedirectors: CampaignPresetRedirector[] = []
-      const deleteRedirectors: RedirectorModel[] = []
+      const deleteRedirectors: RedirectorEntity[] = []
 
       redirectors.forEach((redirector) => {
         const exists = origRedirectors.some(
@@ -543,7 +525,7 @@ export class CampaignService {
   /**
    * Lists all campaigns.
    */
-  async list(): Promise<CampaignModel[]> {
+  async list(): Promise<CampaignEntity[]> {
     return await this.campaignRepository.list()
   }
 

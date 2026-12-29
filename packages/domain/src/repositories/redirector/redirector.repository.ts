@@ -1,4 +1,4 @@
-import { RedirectorModel } from './redirector.model.js'
+import { RedirectorEntity } from './redirector.entity.js'
 
 /**
  * DI token for a redirector repository implementation.
@@ -39,10 +39,10 @@ export interface RedirectorRepository {
    *
    * @param campaignId - The ID of the campaign containing the redirector.
    * @param redirectorId - The redirector ID to read.
-   * @returns The redirector model, or `null` if the redirector is not found.
+   * @returns The redirector entity, or `null` if the redirector is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string, redirectorId: string): Promise<RedirectorModel | null>
+  read(campaignId: string, redirectorId: string): Promise<RedirectorEntity | null>
 
   /**
    * Updates the redirector specific fields.
@@ -120,8 +120,8 @@ export interface RedirectorRepository {
    * Redirectors are ordered by creation time (oldest first).
    *
    * @param campaignId - The ID of the campaign to list redirectors for.
-   * @returns The array of redirector models, or `null` if the campaign does not exist.
+   * @returns The array of redirector entities, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string): Promise<RedirectorModel[] | null>
+  list(campaignId: string): Promise<RedirectorEntity[] | null>
 }

@@ -2,8 +2,8 @@ import { DIContainer } from '@famir/common'
 import {
   ReplServerError,
   TARGET_REPOSITORY,
+  TargetEntity,
   TargetHosts,
-  TargetModel,
   TargetRepository,
 } from '@famir/domain'
 
@@ -42,7 +42,7 @@ export class TargetService {
   /**
    * Reads the target by its ID.
    */
-  async read(data: { campaignId: string; targetId: string }): Promise<TargetModel> {
+  async read(data: { campaignId: string; targetId: string }): Promise<TargetEntity> {
     const target = await this.targetRepository.read(data.campaignId, data.targetId)
 
     if (!target) {
@@ -62,7 +62,7 @@ export class TargetService {
   /**
    * Lists all targets for the campaign.
    */
-  async list(data: { campaignId: string }): Promise<TargetModel[]> {
+  async list(data: { campaignId: string }): Promise<TargetEntity[]> {
     const targets = await this.targetRepository.list(data.campaignId)
 
     if (!targets) {

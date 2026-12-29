@@ -5,11 +5,10 @@ import {
   HttpClient,
   HttpClientSimpleResult,
   HttpClientStreamResult,
+  HttpClientWebSocketResult,
   HttpHeaders,
   HttpMethod,
-  HttpServerError,
 } from '@famir/domain'
-import type { Readable } from 'node:stream'
 
 /**
  * DI token for the forward service.
@@ -49,79 +48,37 @@ export class ForwardService {
     url: string
     requestHeaders: HttpHeaders
     requestBody: HttpBody
-    connectTimeout: number
-    timeout: number
-    headersSizeLimit: number
-    bodySizeLimit: number
   }): Promise<HttpClientSimpleResult> {
-    try {
-      return await this.httpClient.simple(
-        data.proxy,
-        data.method,
-        data.url,
-        data.requestHeaders,
-        data.requestBody,
-        data.connectTimeout,
-        data.timeout,
-        data.headersSizeLimit,
-        data.bodySizeLimit
-      )
-    } catch (error) {
-      throw HttpServerError.badGateway(`Bad gateway`, null, error)
-    }
+    return await this.httpClient.simple(
+      data.proxy,
+      data.method,
+      data.url,
+      data.requestHeaders,
+      data.requestBody
+    )
   }
 
-  async streamRequest(data: {
-    proxy: string
-    method: HttpMethod
-    url: string
-    requestHeaders: HttpHeaders
-    requestStream: Readable
-    connectTimeout: number
-    timeout: number
-    headersSizeLimit: number
-    bodySizeLimit: number
-  }): Promise<HttpClientSimpleResult> {
-    try {
-      return await this.httpClient.streamRequest(
-        data.proxy,
-        data.method,
-        data.url,
-        data.requestHeaders,
-        data.requestStream,
-        data.connectTimeout,
-        data.timeout,
-        data.headersSizeLimit,
-        data.bodySizeLimit
-      )
-    } catch (error) {
-      throw HttpServerError.badGateway(`Bad gateway`, null, error)
-    }
-  }
-
-  async streamResponse(data: {
+  async stream(data: {
     proxy: string
     method: HttpMethod
     url: string
     requestHeaders: HttpHeaders
     requestBody: HttpBody
-    connectTimeout: number
-    timeout: number
-    headersSizeLimit: number
   }): Promise<HttpClientStreamResult> {
-    try {
-      return await this.httpClient.streamResponse(
-        data.proxy,
-        data.method,
-        data.url,
-        data.requestHeaders,
-        data.requestBody,
-        data.connectTimeout,
-        data.timeout,
-        data.headersSizeLimit
-      )
-    } catch (error) {
-      throw HttpServerError.badGateway(`Bad gateway`, null, error)
-    }
+    return await this.httpClient.stream(
+      data.proxy,
+      data.method,
+      data.url,
+      data.requestHeaders,
+      data.requestBody
+    )
+  }
+
+  async websocket(data: {
+    proxy: string
+    url: string
+    requestHeaders: HttpHeaders
+  }): Promise<HttpClientWebSocketResult> {
+    return await this.httpClient.websocket(data.proxy, data.url, data.requestHeaders)
   }
 }

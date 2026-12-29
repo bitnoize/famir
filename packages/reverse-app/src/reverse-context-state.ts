@@ -1,9 +1,9 @@
 import {
-  type CampaignModel,
-  type EnabledProxyModel,
-  type EnabledTargetModel,
-  type SessionModel,
-  type TargetModel,
+  type CampaignEntity,
+  type EnabledProxyEntity,
+  type EnabledTargetEntity,
+  type SessionEntity,
+  type TargetEntity,
 } from '@famir/domain'
 import { HttpServerContextState } from '@famir/http-server'
 import { type HttpMessage } from '@famir/http-tools'
@@ -14,10 +14,10 @@ import { type HttpMessage } from '@famir/http-tools'
  * @category none
  */
 export interface ReverseContextState extends HttpServerContextState {
-  campaign?: CampaignModel
-  proxy?: EnabledProxyModel
-  target?: EnabledTargetModel
-  targets?: TargetModel[]
-  session?: SessionModel
+  campaign?: CampaignEntity
+  proxy?: EnabledProxyEntity
+  target?: EnabledTargetEntity
+  targets?: TargetEntity[]
+  session?: SessionEntity
   message?: HttpMessage
 }

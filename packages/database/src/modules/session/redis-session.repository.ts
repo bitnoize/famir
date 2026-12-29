@@ -8,7 +8,7 @@ import {
   Logger,
   LOGGER,
   SESSION_REPOSITORY,
-  SessionModel,
+  SessionEntity,
   SessionRepository,
   Validator,
   VALIDATOR,
@@ -55,11 +55,11 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     this.validator.addSchema('database-raw-session', rawSessionSchema)
   }
 
-  async create(campaignId: string): Promise<SessionModel> {
+  async create(campaignId: string): Promise<SessionEntity> {
     const [sessionId, secret] = [randomIdent(), randomIdent()]
 
     try {
-      const [statusReply, rawModel] = await Promise.all([
+      const [statusReply, rawEntity] = await Promise.all([
         this.connection.famir.create_session(this.options.prefix, campaignId, sessionId, secret),
 
         this.connection.famir.read_session(this.options.prefix, campaignId, sessionId),
@@ -67,7 +67,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
 
       this.checkStatusReply(statusReply)
 
-      return this.buildModelStrict(rawModel)
+      return this.buildEntityStrict(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -81,15 +81,15 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     }
   }
 
-  async read(campaignId: string, sessionId: string): Promise<SessionModel | null> {
+  async read(campaignId: string, sessionId: string): Promise<SessionEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_session(
+      const rawEntity = await this.connection.famir.read_session(
         this.options.prefix,
         campaignId,
         sessionId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -102,9 +102,9 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     }
   }
 
-  async auth(campaignId: string, sessionId: string): Promise<SessionModel> {
+  async auth(campaignId: string, sessionId: string): Promise<SessionEntity> {
     try {
-      const [statusReply, rawModel] = await Promise.all([
+      const [statusReply, rawEntity] = await Promise.all([
         this.connection.famir.auth_session(this.options.prefix, campaignId, sessionId),
 
         this.connection.famir.read_session(this.options.prefix, campaignId, sessionId),
@@ -112,7 +112,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
 
       this.checkStatusReply(statusReply)
 
-      return this.buildModelStrict(rawModel)
+      return this.buildEntityStrict(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -176,7 +176,7 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
     }
   }
 
-  async list(campaignId: string, offset: number, limit: number): Promise<SessionModel[] | null> {
+  async list(campaignId: string, offset: number, limit: number): Promise<SessionEntity[] | null> {
     try {
       const index = await this.connection.famir.read_session_history(
         this.options.prefix,
@@ -212,60 +212,62 @@ export class RedisSessionRepository extends RedisBaseRepository implements Sessi
   }
 
   /**
-   * Converts raw Redis data to a session model.
+   * Converts raw Redis data to a session entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The session model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The session entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): SessionModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): SessionEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawSession>('database-raw-session', rawModel)
+    this.validateReply<RawSession>('database-raw-session', rawEntity)
 
-    return new SessionModel(
-      rawModel.campaign_id,
-      rawModel.session_id,
-      rawModel.proxy_id,
-      rawModel.secret,
-      rawModel.is_upgraded,
-      rawModel.is_revoked,
-      rawModel.message_count,
-      new Date(rawModel.created_at),
-      new Date(rawModel.authorized_at)
+    return new SessionEntity(
+      rawEntity.campaign_id,
+      rawEntity.session_id,
+      rawEntity.proxy_id,
+      rawEntity.secret,
+      rawEntity.is_upgraded,
+      rawEntity.is_revoked,
+      rawEntity.message_count,
+      new Date(rawEntity.created_at),
+      new Date(rawEntity.authorized_at)
     )
   }
 
   /**
-   * Converts raw Redis data to a session model and asserts it exists.
+   * Converts raw Redis data to a session entity and asserts it exists.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The session model.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The session entity.
    * @throws DatabaseError If the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModelStrict(rawModel: unknown): SessionModel {
-    const model = this.buildModel(rawModel)
+  protected buildEntityStrict(rawEntity: unknown): SessionEntity {
+    const entity = this.buildEntity(rawEntity)
 
-    if (!SessionModel.isNotNull(model)) {
+    if (!SessionEntity.isNotNull(entity)) {
       throw DatabaseError.internalError(`Session unexpected lost`)
     }
 
-    return model
+    return entity
   }
 
   /**
-   * Converts a list of raw Redis data to a list of session models.
+   * Converts a list of raw Redis data to a list of session entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of session models.
+   * @returns The array of session entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): SessionModel[] {
+  protected buildCollection(rawCollection: unknown): SessionEntity[] {
     this.validateArrayReply(rawCollection)
 
-    return rawCollection.map((rawModel) => this.buildModel(rawModel)).filter(SessionModel.isNotNull)
+    return rawCollection
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(SessionEntity.isNotNull)
   }
 }

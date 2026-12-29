@@ -15,15 +15,10 @@ import {
   redirectorFieldsSchema,
   redirectorPageSchema,
   targetAccessLevelSchema,
-  targetBodySizeLimitSchema,
-  targetConnectTimeoutSchema,
   targetContentSchema,
   targetDomainSchema,
-  targetHeadersSizeLimitSchema,
   targetLabelSchema,
   targetPortSchema,
-  targetSimpleTimeoutSchema,
-  targetStreamTimeoutSchema,
   targetSubSchema,
 } from '@famir/database'
 import {
@@ -293,26 +288,6 @@ const rawCampaignPresetTargetSchema: JSONSchemaType<RawCampaignPresetTarget> = {
       ...targetLabelSchema,
       nullable: true,
     },
-    connectTimeout: {
-      ...targetConnectTimeoutSchema,
-      nullable: true,
-    },
-    simpleTimeout: {
-      ...targetSimpleTimeoutSchema,
-      nullable: true,
-    },
-    streamTimeout: {
-      ...targetStreamTimeoutSchema,
-      nullable: true,
-    },
-    headersSizeLimit: {
-      ...targetHeadersSizeLimitSchema,
-      nullable: true,
-    },
-    bodySizeLimit: {
-      ...targetBodySizeLimitSchema,
-      nullable: true,
-    },
     mainPage: {
       ...targetContentSchema,
       nullable: true,
@@ -331,10 +306,6 @@ const rawCampaignPresetTargetSchema: JSONSchemaType<RawCampaignPresetTarget> = {
     },
     sitemapXml: {
       ...targetContentSchema,
-      nullable: true,
-    },
-    allowWebSockets: {
-      ...booleanSchema,
       nullable: true,
     },
     isEnabled: {

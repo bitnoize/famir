@@ -6,9 +6,7 @@ import {
   type HttpServerAssets,
   type HttpServerRouter,
 } from '@famir/http-server'
-import { LimiterTransform } from '@famir/http-tools'
-import { PassThrough, pipeline as pipelineSync } from 'node:stream'
-import { pipeline as pipelineAsync } from 'node:stream/promises'
+import { pipeline } from 'node:stream/promises'
 import { REVERSE_TENANT_SWITCH, ReverseTenantSwitch } from '../../reverse-tenant-switch.js'
 import { BaseController, ReverseDispatchHttpType } from '../base/index.js'
 import { FORWARD_SERVICE, type ForwardService } from './forward.service.js'
@@ -108,13 +106,12 @@ export class ForwardController extends BaseController {
     return this
   }
 
-  protected dispatchMain: ReverseDispatchHttpType = {
+  private dispatchMain: ReverseDispatchHttpType = {
     'normal-simple': async (ctx, next) => {
       const proxy = this.getState(ctx, 'proxy')
-      const target = this.getState(ctx, 'target')
       const message = this.getState(ctx, 'message')
 
-      await ctx.loadRequest(target.bodySizeLimit)
+      await ctx.loadRequest()
 
       message.method.set(ctx.method.get())
       message.url.merge(ctx.url.toObject())
@@ -130,10 +127,6 @@ export class ForwardController extends BaseController {
         url: message.url.toAbsolute(),
         requestHeaders: message.requestHeaders.toObject(),
         requestBody: message.requestBody.get(),
-        connectTimeout: target.connectTimeout,
-        timeout: target.simpleTimeout,
-        headersSizeLimit: target.headersSizeLimit,
-        bodySizeLimit: target.bodySizeLimit,
       })
 
       message.status.set(result.status)
@@ -158,77 +151,11 @@ export class ForwardController extends BaseController {
       await next()
     },
 
-    'normal-stream-request': async (ctx, next) => {
+    'normal-stream': async (ctx, next) => {
       const proxy = this.getState(ctx, 'proxy')
-      const target = this.getState(ctx, 'target')
       const message = this.getState(ctx, 'message')
 
-      message.method.set(ctx.method.get())
-      message.url.merge(ctx.url.toObject())
-      message.requestHeaders.merge(ctx.requestHeaders.toObject())
-      message.mergeConnection(ctx.connection)
-
-      message.runRequestHeadInterceptors()
-
-      const requestStream = new PassThrough()
-      const limiterTransform = new LimiterTransform(target.bodySizeLimit)
-
-      pipelineSync(
-        ctx.requestStream,
-        limiterTransform,
-        ...message.getRequestTransforms(),
-        requestStream,
-        (error) => {
-          if (error) {
-            message.addError(error, ['forward', 'normal-stream-request', 'pipeline'])
-
-            this.logger.warn(`HttpServer request stream pipeline error`, { error })
-
-            ctx.close()
-          }
-        }
-      )
-
-      const result = await this.forwardService.streamRequest({
-        proxy: proxy.url,
-        method: message.method.get(),
-        url: message.url.toAbsolute(),
-        requestHeaders: message.requestHeaders.toObject(),
-        requestStream,
-        connectTimeout: target.connectTimeout,
-        timeout: target.streamTimeout,
-        headersSizeLimit: target.headersSizeLimit,
-        bodySizeLimit: target.bodySizeLimit,
-      })
-
-      message.status.set(result.status)
-      message.responseHeaders.merge(result.responseHeaders)
-      message.responseBody.set(result.responseBody)
-      message.mergeConnection(result.connection)
-
-      if (result.error) {
-        message.addError(result.error, ['forward', 'normal-stream-request'])
-
-        await this.sendErrorPage(ctx, result.error, false)
-      } else {
-        message.runResponseHeadInterceptors().runResponseBodyInterceptors()
-
-        ctx.status.set(message.status.get())
-        ctx.responseHeaders.merge(message.responseHeaders.toObject())
-        ctx.responseBody.set(message.responseBody.get())
-
-        await ctx.sendResponse()
-      }
-
-      await next()
-    },
-
-    'normal-stream-response': async (ctx, next) => {
-      const proxy = this.getState(ctx, 'proxy')
-      const target = this.getState(ctx, 'target')
-      const message = this.getState(ctx, 'message')
-
-      await ctx.loadRequest(target.bodySizeLimit)
+      await ctx.loadRequest()
 
       message.method.set(ctx.method.get())
       message.url.merge(ctx.url.toObject())
@@ -238,15 +165,12 @@ export class ForwardController extends BaseController {
 
       message.runRequestHeadInterceptors().runRequestBodyInterceptors()
 
-      const result = await this.forwardService.streamResponse({
+      const result = await this.forwardService.stream({
         proxy: proxy.url,
         method: message.method.get(),
         url: message.url.toAbsolute(),
         requestHeaders: message.requestHeaders.toObject(),
         requestBody: message.requestBody.get(),
-        connectTimeout: target.connectTimeout,
-        timeout: target.streamTimeout,
-        headersSizeLimit: target.headersSizeLimit,
       })
 
       message.status.set(result.status)
@@ -254,7 +178,7 @@ export class ForwardController extends BaseController {
       message.mergeConnection(result.connection)
 
       if (result.error) {
-        message.addError(result.error, ['forward', 'normal-stream-response'])
+        message.addError(result.error, ['forward', 'normal-stream'])
 
         await this.sendErrorPage(ctx, result.error, false)
       } else {
@@ -266,18 +190,13 @@ export class ForwardController extends BaseController {
         ctx.sendHead()
 
         try {
-          const limiterTransform = new LimiterTransform(target.bodySizeLimit)
-
-          await pipelineAsync(
+          await pipeline(
             result.responseStream,
-            limiterTransform,
             ...message.getResponseTransforms(),
             ctx.responseStream
           )
         } catch (error) {
-          message.addError(error, ['forward', 'normal-stream-response', 'pipeline'])
-
-          this.logger.warn(`HttpServer response stream pipeline error`, { error })
+          message.addError(error, ['forward', 'normal-stream', 'pipeline'])
 
           ctx.close()
         }
@@ -287,20 +206,45 @@ export class ForwardController extends BaseController {
     },
 
     'websocket': async (ctx, next) => {
-      const target = this.getState(ctx, 'target')
+      const proxy = this.getState(ctx, 'proxy')
       const message = this.getState(ctx, 'message')
-
-      await ctx.loadRequest(target.bodySizeLimit)
 
       message.method.set(ctx.method.get())
       message.url.merge(ctx.url.toObject())
       message.requestHeaders.merge(ctx.requestHeaders.toObject())
-      message.requestBody.set(ctx.requestBody.get())
+      //message.requestBody.set(ctx.requestBody.get())
+      message.status.set(ctx.status.get())
+      //message.responseHeaders.merge(ctx.responseHeaders.toObject())
+      //message.responseBody.set(ctx.responseBody.get())
       message.mergeConnection(ctx.connection)
 
-      message.runRequestHeadInterceptors().runRequestBodyInterceptors()
+      message.runRequestHeadInterceptors()
 
-      ctx.close()
+      const result = await this.forwardService.websocket({
+        proxy: proxy.url,
+        url: message.url.toAbsolute(),
+        requestHeaders: message.requestHeaders.toObject(),
+      })
+
+      message.mergeConnection(result.connection)
+
+      if (result.error) {
+        message.addError(result.error, ['forward', 'websocket'])
+
+        await this.sendErrorPage(ctx, result.error, false)
+      } else {
+        try {
+          await Promise.allSettled([
+            pipeline(result.socket, ...message.getResponseTransforms(), ctx.responseStream),
+
+            pipeline(ctx.requestStream, ...message.getRequestTransforms(), result.socket),
+          ])
+        } catch (error) {
+          message.addError(error, ['forward', 'websocket', 'pipeline'])
+
+          ctx.close()
+        }
+      }
 
       await next()
     },

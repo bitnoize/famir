@@ -62,7 +62,7 @@ export class TransformController extends BaseController {
       message
         .addRequestHeadInterceptor('transform', () => {
           message.url.merge({
-            protocol: target.donorProtocol,
+            protocol: target.donorProtocol(message.mode),
             hostname: target.donorHostname,
             port: target.donorPort.toString(),
           })

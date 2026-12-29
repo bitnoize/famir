@@ -92,6 +92,23 @@ export class HttpClientError extends DomainError {
     })
   }
 
+  /**
+   * Re-throws `HttpClientError` instances with additional context, or wraps
+   * unknown errors into a `HttpClientError` with an `BAD_GATEWAY` code.
+   *
+   * @param error - The caught error.
+   * @param context - The error context.
+   */
+  static wrap(error: unknown, context: ErrorContext): HttpClientError {
+    if (error instanceof HttpClientError) {
+      Object.assign(error.context, context)
+
+      return error
+    } else {
+      return HttpClientError.badGateway(`Unknown error`, context, error)
+    }
+  }
+
   get isBadGateway(): boolean {
     return this.code === 'BAD_GATEWAY'
   }

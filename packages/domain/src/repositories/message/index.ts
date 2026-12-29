@@ -1,2 +1,2 @@
-export * from './message.model.js'
+export * from './message.entity.js'
 export * from './message.repository.js'

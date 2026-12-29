@@ -1,4 +1,5 @@
-import { HttpQueryString, HttpUrl } from '@famir/domain'
+import { arrayIncludes } from '@famir/common'
+import { HTTP_URL_PROTOCOLS, HttpQueryString, HttpUrl } from '@famir/domain'
 import {
   formatQueryString,
   FormatQueryStringOptions,
@@ -28,7 +29,7 @@ export class HttpUrlWrap {
    */
   static fromReq(req: { url?: string | undefined }): HttpUrlWrap {
     if (req.url == null) {
-      throw new Error(`Url not defined`)
+      throw new Error(`URL not defined`)
     }
 
     return HttpUrlWrap.fromRelative(req.url)
@@ -42,10 +43,10 @@ export class HttpUrlWrap {
    * @throws Error If the URL cannot be parsed.
    */
   static fromRelative(value: string): HttpUrlWrap {
-    const parsedUrl = URL.parse(value, 'http://localhost')
+    const parsedUrl = URL.parse(value, `http://localhost`)
 
     if (!parsedUrl) {
-      throw new Error(`Url parse error`)
+      throw new Error(`URL parse error`)
     }
 
     return new HttpUrlWrap({
@@ -69,7 +70,11 @@ export class HttpUrlWrap {
     const parsedUrl = URL.parse(value)
 
     if (!parsedUrl) {
-      throw new Error(`Url parse error`)
+      throw new Error(`URL parse error`)
+    }
+
+    if (!arrayIncludes(HTTP_URL_PROTOCOLS, parsedUrl.protocol)) {
+      throw new Error(`URL protocol not known`)
     }
 
     return new HttpUrlWrap({
@@ -182,7 +187,9 @@ export class HttpUrlWrap {
     if (
       !port ||
       (protocol === 'http:' && port === '80') ||
-      (protocol === 'https:' && port === '443')
+      (protocol === 'https:' && port === '443') ||
+      (protocol === 'ws:' && port === '80') ||
+      (protocol === 'wss:' && port === '443')
     ) {
       return hostname
     } else {
@@ -320,19 +327,19 @@ export class HttpUrlWrap {
     return this
   }
 
-  protected sureNotFrozen() {
+  private sureNotFrozen() {
     if (this.isFrozen) {
       throw new Error(`Url is frozen`)
     }
   }
 
-  protected invalidateCacheFor(name: keyof HttpUrl) {
+  private invalidateCacheFor(name: keyof HttpUrl) {
     if (name === 'search') {
       this.#cacheQueryString = undefined
     }
   }
 
-  protected invalidateCacheAll() {
+  private invalidateCacheAll() {
     this.#cacheQueryString = undefined
   }
 }

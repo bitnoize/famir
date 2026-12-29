@@ -18,9 +18,7 @@ export type HttpServerErrorCode =
   | 'UNPROCESSABLE_CONTENT'
   | 'TOO_MANY_REQUESTS'
   | 'INTERNAL_ERROR'
-  | 'BAD_GATEWAY'
   | 'SERVICE_UNAVAILABLE'
-  | 'GATEWAY_TIMEOUT'
 
 /**
  * Options for creating an http-server error.
@@ -44,9 +42,7 @@ const codeToStatus: Record<HttpServerErrorCode, number> = {
   UNPROCESSABLE_CONTENT: 422,
   TOO_MANY_REQUESTS: 429,
   INTERNAL_ERROR: 500,
-  BAD_GATEWAY: 502,
   SERVICE_UNAVAILABLE: 503,
-  GATEWAY_TIMEOUT: 504,
 } as const
 
 /**
@@ -229,25 +225,6 @@ export class HttpServerError extends DomainError {
   }
 
   /**
-   * Creates a new http-server error with `BAD_GATEWAY` code.
-   *
-   * @param message - The human-readable description of the error.
-   * @param context - The optional error context.
-   * @param cause - The optional upstream error.
-   */
-  static badGateway(
-    message: string,
-    context?: ErrorContext | null,
-    cause?: unknown
-  ): HttpServerError {
-    return new HttpServerError(message, {
-      cause,
-      context,
-      code: 'BAD_GATEWAY',
-    })
-  }
-
-  /**
    * Creates a new http-server error with `SERVICE_UNAVAILABLE` code.
    *
    * @param message - The human-readable description of the error.
@@ -263,25 +240,6 @@ export class HttpServerError extends DomainError {
       cause,
       context,
       code: 'SERVICE_UNAVAILABLE',
-    })
-  }
-
-  /**
-   * Creates a new http-server error with `GATEWAY_TIMEOUT` code.
-   *
-   * @param message - The human-readable description of the error.
-   * @param context - The optional error context.
-   * @param cause - The optional upstream error.
-   */
-  static gatewayTimeout(
-    message: string,
-    context?: ErrorContext | null,
-    cause?: unknown
-  ): HttpServerError {
-    return new HttpServerError(message, {
-      cause,
-      context,
-      code: 'GATEWAY_TIMEOUT',
     })
   }
 
@@ -338,15 +296,7 @@ export class HttpServerError extends DomainError {
     return this.code === 'INTERNAL_ERROR'
   }
 
-  get isBadGateway(): boolean {
-    return this.code === 'BAD_GATEWAY'
-  }
-
   get isServiceUnavailable(): boolean {
     return this.code === 'SERVICE_UNAVAILABLE'
-  }
-
-  get isGatewayTimeout(): boolean {
-    return this.code === 'GATEWAY_TIMEOUT'
   }
 }

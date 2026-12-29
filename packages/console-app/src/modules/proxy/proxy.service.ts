@@ -4,7 +4,7 @@ import {
   CampaignRepository,
   DatabaseError,
   PROXY_REPOSITORY,
-  ProxyModel,
+  ProxyEntity,
   ProxyRepository,
   ReplServerError,
 } from '@famir/domain'
@@ -75,7 +75,7 @@ export class ProxyService {
   /**
    * Reads the proxy by its ID.
    */
-  async read(data: { campaignId: string; proxyId: string }): Promise<ProxyModel> {
+  async read(data: { campaignId: string; proxyId: string }): Promise<ProxyEntity> {
     const proxy = await this.proxyRepository.read(data.campaignId, data.proxyId)
 
     if (!proxy) {
@@ -161,7 +161,7 @@ export class ProxyService {
   /**
    * Lists all proxies for the campaign.
    */
-  async list(data: { campaignId: string }): Promise<ProxyModel[]> {
+  async list(data: { campaignId: string }): Promise<ProxyEntity[]> {
     const proxies = await this.proxyRepository.list(data.campaignId)
 
     if (!proxies) {

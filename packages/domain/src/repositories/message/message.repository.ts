@@ -7,7 +7,7 @@ import {
   HttpPayload,
   HttpType,
 } from '../../http-proto.js'
-import { FullMessageModel, MessageModel } from './message.model.js'
+import { FullMessageEntity, MessageEntity } from './message.entity.js'
 
 /**
  * DI token for a message repository implementation.
@@ -107,20 +107,20 @@ export interface MessageRepository {
    *
    * @param campaignId - The ID of the campaign containing the message.
    * @param messageId - The message ID to read.
-   * @returns The message model, or `null` if the message is not found.
+   * @returns The message entity, or `null` if the message is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string, messageId: string): Promise<MessageModel | null>
+  read(campaignId: string, messageId: string): Promise<MessageEntity | null>
 
   /**
    * Reads the full message by its ID.
    *
    * @param campaignId - The ID of the campaign containing the message.
    * @param messageId - The message ID to read.
-   * @returns The full message model, or `null` if the message is not found.
+   * @returns The full message entity, or `null` if the message is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  readFull(campaignId: string, messageId: string): Promise<FullMessageModel | null>
+  readFull(campaignId: string, messageId: string): Promise<FullMessageEntity | null>
 
   /**
    * Deletes the message by its ID.
@@ -140,8 +140,8 @@ export interface MessageRepository {
    * @param campaignId - The ID of the campaign to list messages for.
    * @param offset - Offset on the number of records.
    * @param limit - Limit on the number of records.
-   * @returns The array of message models, or `null` if the campaign does not exist.
+   * @returns The array of message entities, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string, offset: number, limit: number): Promise<MessageModel[] | null>
+  list(campaignId: string, offset: number, limit: number): Promise<MessageEntity[] | null>
 }

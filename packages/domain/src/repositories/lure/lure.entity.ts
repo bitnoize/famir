@@ -1,31 +1,31 @@
 /**
- * Represents the lure model.
+ * Represents the lure entity.
  *
  * @category Lure Repository
  */
-export class LureModel {
+export class LureEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends LureModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends LureEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Type guard to check if a model is enabled.
+   * Type guard to check if a entity is enabled.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is enabled, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is enabled, `false` otherwise.
    */
-  static isEnabled = <T extends LureModel>(model: T): model is T & { isEnabled: true } => {
-    return model.isEnabled
+  static isEnabled = <T extends LureEntity>(entity: T): entity is T & { isEnabled: true } => {
+    return entity.isEnabled
   }
 
   /**
-   * Creates a new lure model instance.
+   * Creates a new lure entity instance.
    *
    * @param campaignId - The ID of the campaign this lure belongs to.
    * @param lureId - The unique identifier for the lure.
@@ -47,11 +47,11 @@ export class LureModel {
 }
 
 /**
- * Represents the enabled lure model.
+ * Represents the enabled lure entity.
  *
  * @category Lure Repository
  */
-export interface EnabledLureModel extends LureModel {
+export interface EnabledLureEntity extends LureEntity {
   /** Guaranteed to be `true` for enabled lures. */
   isEnabled: true
 }

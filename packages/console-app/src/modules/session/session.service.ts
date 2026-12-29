@@ -3,7 +3,7 @@ import {
   DatabaseError,
   ReplServerError,
   SESSION_REPOSITORY,
-  SessionModel,
+  SessionEntity,
   SessionRepository,
 } from '@famir/domain'
 
@@ -42,7 +42,7 @@ export class SessionService {
   /**
    * Reads the session by its ID.
    */
-  async read(data: { campaignId: string; sessionId: string }): Promise<SessionModel> {
+  async read(data: { campaignId: string; sessionId: string }): Promise<SessionEntity> {
     const session = await this.sessionRepository.read(data.campaignId, data.sessionId)
 
     if (!session) {
@@ -74,7 +74,11 @@ export class SessionService {
   /**
    * Lists campaign session history.
    */
-  async list(data: { campaignId: string; offset: number; limit: number }): Promise<SessionModel[]> {
+  async list(data: {
+    campaignId: string
+    offset: number
+    limit: number
+  }): Promise<SessionEntity[]> {
     const sessions = await this.sessionRepository.list(data.campaignId, data.offset, data.limit)
 
     if (!sessions) {

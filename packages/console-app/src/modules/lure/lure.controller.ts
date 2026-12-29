@@ -3,7 +3,7 @@ import { redirectorParamsSchema } from '@famir/database'
 import {
   Logger,
   LOGGER,
-  LureModel,
+  LureEntity,
   RedirectorParams,
   TEMPLATER,
   Templater,
@@ -153,7 +153,7 @@ export class LureController extends BaseController {
           lureId,
         })
 
-        this.showLureModel(console, lure)
+        this.showLureEntity(console, lure)
       }
     )
 
@@ -279,7 +279,7 @@ export class LureController extends BaseController {
     return params
   }
 
-  private showLureModel(console: Console, lure: LureModel) {
+  private showLureEntity(console: Console, lure: LureEntity) {
     console.table({
       campaignId: lure.campaignId,
       lureId: lure.lureId,
@@ -291,7 +291,7 @@ export class LureController extends BaseController {
     })
   }
 
-  private showLureCollection(console: Console, lures: LureModel[]) {
+  private showLureCollection(console: Console, lures: LureEntity[]) {
     console.table(
       lures.map((lure) => {
         return {

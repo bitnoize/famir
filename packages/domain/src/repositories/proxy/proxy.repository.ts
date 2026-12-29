@@ -1,4 +1,4 @@
-import { ProxyModel } from './proxy.model.js'
+import { ProxyEntity } from './proxy.entity.js'
 
 /**
  * DI token for a proxy repository implementation.
@@ -40,10 +40,10 @@ export interface ProxyRepository {
    *
    * @param campaignId - The ID of the campaign containing the proxy.
    * @param proxyId - The proxy ID to read.
-   * @returns The proxy model, or `null` if the proxy is not found.
+   * @returns The proxy entity, or `null` if the proxy is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string, proxyId: string): Promise<ProxyModel | null>
+  read(campaignId: string, proxyId: string): Promise<ProxyEntity | null>
 
   /**
    * Enables the proxy, making it available for traffic routing.
@@ -102,8 +102,8 @@ export interface ProxyRepository {
    * Proxies are ordered by creation time (oldest first).
    *
    * @param campaignId - The ID of the campaign to list proxies for.
-   * @returns The array of proxy models, or `null` if the campaign does not exist.
+   * @returns The array of proxy entities, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string): Promise<ProxyModel[] | null>
+  list(campaignId: string): Promise<ProxyEntity[] | null>
 }

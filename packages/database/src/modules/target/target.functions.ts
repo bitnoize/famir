@@ -29,17 +29,11 @@ export interface RawTarget {
   mirror_domain: string
   mirror_port: number
   label: string
-  connect_timeout: number
-  simple_timeout: number
-  stream_timeout: number
-  headers_size_limit: number
-  body_size_limit: number
   main_page: string
   not_found_page: string
   favicon_ico: string
   robots_txt: string
   sitemap_xml: string
-  allow_websockets: boolean
   is_enabled: boolean
   message_count: number
   created_at: number
@@ -69,17 +63,11 @@ export const targetFunctions = {
       mirrorSub: string,
       mirrorPort: number,
       label: string,
-      connectTimeout: number,
-      simpleTimeout: number,
-      streamTimeout: number,
-      headersSizeLimit: number,
-      bodySizeLimit: number,
       mainPage: string,
       notFoundPage: string,
       faviconIco: string,
       robotsTxt: string,
       sitemapXml: string,
-      allowWebSockets: boolean,
       lockSecret: string
     ) {
       parser.pushKey(campaignKey(prefix, campaignId))
@@ -101,17 +89,11 @@ export const targetFunctions = {
       parser.push(mirrorSub)
       parser.push(mirrorPort.toString())
       parser.push(label)
-      parser.push(connectTimeout.toString())
-      parser.push(simpleTimeout.toString())
-      parser.push(streamTimeout.toString())
-      parser.push(headersSizeLimit.toString())
-      parser.push(bodySizeLimit.toString())
       parser.push(mainPage)
       parser.push(notFoundPage)
       parser.push(faviconIco)
       parser.push(robotsTxt)
       parser.push(sitemapXml)
-      parser.push(allowWebSockets ? '1' : '0')
       parser.push(lockSecret)
     },
 
@@ -170,34 +152,22 @@ export const targetFunctions = {
       prefix: string,
       campaignId: string,
       targetId: string,
-      connectTimeout: number,
-      simpleTimeout: number,
-      streamTimeout: number,
-      headersSizeLimit: number,
-      bodySizeLimit: number,
       mainPage: string,
       notFoundPage: string,
       faviconIco: string,
       robotsTxt: string,
       sitemapXml: string,
-      allowWebSockets: boolean,
       lockSecret: string
     ) {
       parser.pushKey(campaignKey(prefix, campaignId))
       parser.pushKey(campaignLockKey(prefix, campaignId))
       parser.pushKey(targetKey(prefix, campaignId, targetId))
 
-      parser.push(connectTimeout.toString())
-      parser.push(simpleTimeout.toString())
-      parser.push(streamTimeout.toString())
-      parser.push(headersSizeLimit.toString())
-      parser.push(bodySizeLimit.toString())
       parser.push(mainPage)
       parser.push(notFoundPage)
       parser.push(faviconIco)
       parser.push(robotsTxt)
       parser.push(sitemapXml)
-      parser.push(allowWebSockets ? '1' : '0')
       parser.push(lockSecret)
     },
 

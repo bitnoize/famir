@@ -1,9 +1,9 @@
 import { DIContainer } from '@famir/common'
 import {
   DatabaseError,
-  FullMessageModel,
+  FullMessageEntity,
   MESSAGE_REPOSITORY,
-  MessageModel,
+  MessageEntity,
   MessageRepository,
   ReplServerError,
 } from '@famir/domain'
@@ -43,7 +43,7 @@ export class MessageService {
   /**
    * Reads the message by its ID.
    */
-  async read(data: { campaignId: string; messageId: string }): Promise<FullMessageModel> {
+  async read(data: { campaignId: string; messageId: string }): Promise<FullMessageEntity> {
     const message = await this.messageRepository.readFull(data.campaignId, data.messageId)
 
     if (!message) {
@@ -75,7 +75,11 @@ export class MessageService {
   /**
    * Lists campaign message history.
    */
-  async list(data: { campaignId: string; offset: number; limit: number }): Promise<MessageModel[]> {
+  async list(data: {
+    campaignId: string
+    offset: number
+    limit: number
+  }): Promise<MessageEntity[]> {
     const messages = await this.messageRepository.list(data.campaignId, data.offset, data.limit)
 
     if (!messages) {

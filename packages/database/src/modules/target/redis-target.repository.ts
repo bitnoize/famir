@@ -9,9 +9,9 @@ import {
   LOGGER,
   TARGET_REPOSITORY,
   TargetAccessLevel,
+  TargetEntity,
   TargetHosts,
   TargetLink,
-  TargetModel,
   TargetRepository,
   Validator,
   VALIDATOR,
@@ -73,17 +73,11 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
     mirrorSub: string,
     mirrorPort: number,
     label: string,
-    connectTimeout: number,
-    simpleTimeout: number,
-    streamTimeout: number,
-    headersSizeLimit: number,
-    bodySizeLimit: number,
     mainPage: string,
     notFoundPage: string,
     faviconIco: string,
     robotsTxt: string,
     sitemapXml: string,
-    allowWebSockets: boolean,
     lockSecret: string
   ): Promise<void> {
     try {
@@ -100,17 +94,11 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
         mirrorSub,
         mirrorPort,
         label,
-        connectTimeout,
-        simpleTimeout,
-        streamTimeout,
-        headersSizeLimit,
-        bodySizeLimit,
         mainPage,
         notFoundPage,
         faviconIco,
         robotsTxt,
         sitemapXml,
-        allowWebSockets,
         lockSecret
       )
 
@@ -131,32 +119,26 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
           mirrorSub,
           mirrorPort,
           label,
-          connectTimeout,
-          simpleTimeout,
-          streamTimeout,
-          headersSizeLimit,
-          bodySizeLimit,
           mainPage,
           notFoundPage,
           faviconIco,
           robotsTxt,
           sitemapXml,
-          allowWebSockets,
           lockSecret: '********',
         },
       })
     }
   }
 
-  async read(campaignId: string, targetId: string): Promise<TargetModel | null> {
+  async read(campaignId: string, targetId: string): Promise<TargetEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_target(
+      const rawEntity = await this.connection.famir.read_target(
         this.options.prefix,
         campaignId,
         targetId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -213,17 +195,11 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
   async update(
     campaignId: string,
     targetId: string,
-    connectTimeout: number,
-    simpleTimeout: number,
-    streamTimeout: number,
-    headersSizeLimit: number,
-    bodySizeLimit: number,
     mainPage: string,
     notFoundPage: string,
     faviconIco: string,
     robotsTxt: string,
     sitemapXml: string,
-    allowWebSockets: boolean,
     lockSecret: string
   ): Promise<void> {
     try {
@@ -231,17 +207,11 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
         this.options.prefix,
         campaignId,
         targetId,
-        connectTimeout,
-        simpleTimeout,
-        streamTimeout,
-        headersSizeLimit,
-        bodySizeLimit,
         mainPage,
         notFoundPage,
         faviconIco,
         robotsTxt,
         sitemapXml,
-        allowWebSockets,
         lockSecret
       )
 
@@ -253,17 +223,11 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
         params: {
           campaignId,
           targetId,
-          connectTimeout,
-          simpleTimeout,
-          streamTimeout,
-          headersSizeLimit,
-          bodySizeLimit,
           mainPage,
           notFoundPage,
           faviconIco,
           robotsTxt,
           sitemapXml,
-          allowWebSockets,
           lockSecret: '********',
         },
       })
@@ -339,7 +303,7 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
     }
   }
 
-  async list(campaignId: string): Promise<TargetModel[] | null> {
+  async list(campaignId: string): Promise<TargetEntity[] | null> {
     try {
       const index = await this.connection.famir.read_target_index(this.options.prefix, campaignId)
 
@@ -368,59 +332,55 @@ export class RedisTargetRepository extends RedisBaseRepository implements Target
   }
 
   /**
-   * Converts raw Redis data to a target model.
+   * Converts raw Redis data to a target entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The target model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The target entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): TargetModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): TargetEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawTarget>('database-raw-target', rawModel)
+    this.validateReply<RawTarget>('database-raw-target', rawEntity)
 
-    return new TargetModel(
-      rawModel.campaign_id,
-      rawModel.target_id,
-      rawModel.access_level,
-      rawModel.donor_secure,
-      rawModel.donor_sub,
-      rawModel.donor_domain,
-      rawModel.donor_port,
-      rawModel.mirror_secure,
-      rawModel.mirror_sub,
-      rawModel.mirror_domain,
-      rawModel.mirror_port,
-      rawModel.label,
-      rawModel.connect_timeout,
-      rawModel.simple_timeout,
-      rawModel.stream_timeout,
-      rawModel.headers_size_limit,
-      rawModel.body_size_limit,
-      rawModel.main_page,
-      rawModel.not_found_page,
-      rawModel.favicon_ico,
-      rawModel.robots_txt,
-      rawModel.sitemap_xml,
-      rawModel.allow_websockets,
-      rawModel.is_enabled,
-      rawModel.message_count,
-      new Date(rawModel.created_at)
+    return new TargetEntity(
+      rawEntity.campaign_id,
+      rawEntity.target_id,
+      rawEntity.access_level,
+      rawEntity.donor_secure,
+      rawEntity.donor_sub,
+      rawEntity.donor_domain,
+      rawEntity.donor_port,
+      rawEntity.mirror_secure,
+      rawEntity.mirror_sub,
+      rawEntity.mirror_domain,
+      rawEntity.mirror_port,
+      rawEntity.label,
+      rawEntity.main_page,
+      rawEntity.not_found_page,
+      rawEntity.favicon_ico,
+      rawEntity.robots_txt,
+      rawEntity.sitemap_xml,
+      rawEntity.is_enabled,
+      rawEntity.message_count,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts a list of raw Redis data to a list of target models.
+   * Converts a list of raw Redis data to a list of target entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of target models.
+   * @returns The array of target entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): TargetModel[] {
+  protected buildCollection(rawCollection: unknown): TargetEntity[] {
     this.validateArrayReply(rawCollection)
 
-    return rawCollection.map((rawModel) => this.buildModel(rawModel)).filter(TargetModel.isNotNull)
+    return rawCollection
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(TargetEntity.isNotNull)
   }
 }

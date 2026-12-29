@@ -5,7 +5,7 @@ import {
   DATABASE_CONNECTOR,
   DatabaseConnector,
   DatabaseError,
-  FullMessageModel,
+  FullMessageEntity,
   HttpBody,
   HttpConnection,
   HttpError,
@@ -16,7 +16,7 @@ import {
   Logger,
   LOGGER,
   MESSAGE_REPOSITORY,
-  MessageModel,
+  MessageEntity,
   MessageRepository,
   Validator,
   VALIDATOR,
@@ -183,15 +183,15 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
     }
   }
 
-  async read(campaignId: string, messageId: string): Promise<MessageModel | null> {
+  async read(campaignId: string, messageId: string): Promise<MessageEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_message(
+      const rawEntity = await this.connection.famir.read_message(
         this.options.prefix,
         campaignId,
         messageId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -204,15 +204,15 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
     }
   }
 
-  async readFull(campaignId: string, messageId: string): Promise<FullMessageModel | null> {
+  async readFull(campaignId: string, messageId: string): Promise<FullMessageEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_full_message(
+      const rawEntity = await this.connection.famir.read_full_message(
         this.options.prefix,
         campaignId,
         messageId
       )
 
-      return this.buildFullModel(rawModel)
+      return this.buildFullEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -246,7 +246,7 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
     }
   }
 
-  async list(campaignId: string, offset: number, limit: number): Promise<MessageModel[] | null> {
+  async list(campaignId: string, offset: number, limit: number): Promise<MessageEntity[] | null> {
     try {
       const index = await this.connection.famir.read_message_history(
         this.options.prefix,
@@ -282,85 +282,87 @@ export class RedisMessageRepository extends RedisBaseRepository implements Messa
   }
 
   /**
-   * Converts raw Redis data to a message model.
+   * Converts raw Redis data to a message entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The message model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The message entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): MessageModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): MessageEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawMessage>('database-raw-message', rawModel)
+    this.validateReply<RawMessage>('database-raw-message', rawEntity)
 
-    return new MessageModel(
-      rawModel.campaign_id,
-      rawModel.message_id,
-      rawModel.proxy_id,
-      rawModel.target_id,
-      rawModel.session_id,
-      rawModel.type,
-      rawModel.method,
-      rawModel.url,
-      rawModel.status,
-      rawModel.analyze,
-      rawModel.start_time,
-      rawModel.finish_time,
-      new Date(rawModel.created_at)
+    return new MessageEntity(
+      rawEntity.campaign_id,
+      rawEntity.message_id,
+      rawEntity.proxy_id,
+      rawEntity.target_id,
+      rawEntity.session_id,
+      rawEntity.type,
+      rawEntity.method,
+      rawEntity.url,
+      rawEntity.status,
+      rawEntity.analyze,
+      rawEntity.start_time,
+      rawEntity.finish_time,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts raw Redis data to a full message model.
+   * Converts raw Redis data to a full message entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The full message model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The full message entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildFullModel(rawModel: unknown): FullMessageModel | null {
-    if (rawModel === null) {
+  protected buildFullEntity(rawEntity: unknown): FullMessageEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawFullMessage>('database-raw-full-message', rawModel)
+    this.validateReply<RawFullMessage>('database-raw-full-message', rawEntity)
 
-    return new FullMessageModel(
-      rawModel.campaign_id,
-      rawModel.message_id,
-      rawModel.proxy_id,
-      rawModel.target_id,
-      rawModel.session_id,
-      rawModel.type,
-      rawModel.method,
-      rawModel.url,
-      this.parseHeaders(rawModel.request_headers),
-      this.decodeBase64(rawModel.request_body),
-      rawModel.status,
-      this.parseHeaders(rawModel.response_headers),
-      this.decodeBase64(rawModel.response_body),
-      this.parseConnection(rawModel.connection),
-      this.parsePayload(rawModel.payload),
-      this.parseErrors(rawModel.errors),
-      rawModel.analyze,
-      rawModel.start_time,
-      rawModel.finish_time,
-      new Date(rawModel.created_at)
+    return new FullMessageEntity(
+      rawEntity.campaign_id,
+      rawEntity.message_id,
+      rawEntity.proxy_id,
+      rawEntity.target_id,
+      rawEntity.session_id,
+      rawEntity.type,
+      rawEntity.method,
+      rawEntity.url,
+      this.parseHeaders(rawEntity.request_headers),
+      this.decodeBase64(rawEntity.request_body),
+      rawEntity.status,
+      this.parseHeaders(rawEntity.response_headers),
+      this.decodeBase64(rawEntity.response_body),
+      this.parseConnection(rawEntity.connection),
+      this.parsePayload(rawEntity.payload),
+      this.parseErrors(rawEntity.errors),
+      rawEntity.analyze,
+      rawEntity.start_time,
+      rawEntity.finish_time,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts a list of raw Redis data to a list of message models.
+   * Converts a list of raw Redis data to a list of message entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of message models.
+   * @returns The array of message entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): MessageModel[] {
+  protected buildCollection(rawCollection: unknown): MessageEntity[] {
     this.validateArrayReply(rawCollection)
 
-    return rawCollection.map((rawModel) => this.buildModel(rawModel)).filter(MessageModel.isNotNull)
+    return rawCollection
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(MessageEntity.isNotNull)
   }
 
   /**

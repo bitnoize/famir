@@ -1,21 +1,21 @@
 /**
- * Represents the session model.
+ * Represents the session entity.
  *
  * @category Session Repository
  */
-export class SessionModel {
+export class SessionEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends SessionModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends SessionEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Creates a new session model instance.
+   * Creates a new session entity instance.
    *
    * @param campaignId - The ID of the campaign this session belongs to.
    * @param sessionId - The unique identifier for the session.

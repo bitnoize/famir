@@ -27,17 +27,11 @@ local function create_target(keys, raw_args)
     { name = 'mirror_sub', kind = 'str' },
     { name = 'mirror_port', kind = 'str' },
     { name = 'label', kind = 'any' },
-    { name = 'connect_timeout', kind = 'int', min = 1 },
-    { name = 'simple_timeout', kind = 'int', min = 1 },
-    { name = 'stream_timeout', kind = 'int', min = 1 },
-    { name = 'headers_size_limit', kind = 'int', min = 1 },
-    { name = 'body_size_limit', kind = 'int', min = 1 },
     { name = 'main_page', kind = 'any' },
     { name = 'not_found_page', kind = 'any' },
     { name = 'favicon_ico', kind = 'any' },
     { name = 'robots_txt', kind = 'any' },
     { name = 'sitemap_xml', kind = 'any' },
-    { name = 'allow_websockets', kind = 'int', min = 0, max = 1 },
     { name = 'lock_secret', kind = 'str' },
   })
 
@@ -131,17 +125,11 @@ local function create_target(keys, raw_args)
     'mirror_sub', args.mirror_sub,
     'mirror_port', args.mirror_port,
     'label', args.label,
-    'connect_timeout', args.connect_timeout,
-    'simple_timeout', args.simple_timeout,
-    'stream_timeout', args.stream_timeout,
-    'headers_size_limit', args.headers_size_limit,
-    'body_size_limit', args.body_size_limit,
     'main_page', args.main_page,
     'not_found_page', args.not_found_page,
     'favicon_ico', args.favicon_ico,
     'robots_txt', args.robots_txt,
     'sitemap_xml', args.sitemap_xml,
-    'allow_websockets', args.allow_websockets,
     'is_enabled', 0,
     'message_count', 0,
     'created_at', now
@@ -195,17 +183,11 @@ local function read_target(keys, args)
     'mirror_sub',
     'mirror_port',
     'label',
-    'connect_timeout',
-    'simple_timeout',
-    'stream_timeout',
-    'headers_size_limit',
-    'body_size_limit',
     'main_page',
     'not_found_page',
     'favicon_ico',
     'robots_txt',
     'sitemap_xml',
-    'allow_websockets',
     'is_enabled',
     'message_count',
     'created_at'
@@ -223,17 +205,11 @@ local function read_target(keys, args)
     { name = 'mirror_sub', kind = 'str' },
     { name = 'mirror_port', kind = 'str' },
     { name = 'label', kind = 'any' },
-    { name = 'connect_timeout', kind = 'int', min = 1 },
-    { name = 'simple_timeout', kind = 'int', min = 1 },
-    { name = 'stream_timeout', kind = 'int', min = 1 },
-    { name = 'headers_size_limit', kind = 'int', min = 1 },
-    { name = 'body_size_limit', kind = 'int', min = 1 },
     { name = 'main_page', kind = 'any' },
     { name = 'not_found_page', kind = 'any' },
     { name = 'favicon_ico', kind = 'any' },
     { name = 'robots_txt', kind = 'any' },
     { name = 'sitemap_xml', kind = 'any' },
-    { name = 'allow_websockets', kind = 'int', min = 0, max = 1 },
     { name = 'is_enabled', kind = 'int', min = 0, max = 1 },
     { name = 'message_count', kind = 'int', min = 0 },
     { name = 'created_at', kind = 'int', min = 0 },
@@ -265,7 +241,6 @@ local function read_target(keys, args)
 
   target.donor_secure = target.donor_secure == 1
   target.mirror_secure = target.mirror_secure == 1
-  target.allow_websockets = target.allow_websockets == 1
   target.is_enabled = target.is_enabled == 1
 
   target.mirror_domain = campaign.mirror_domain
@@ -391,17 +366,11 @@ local function update_target(keys, raw_args)
   local target_key = keys[3]
 
   local args, args_err = normalize(raw_args, {
-    { name = 'connect_timeout', kind = 'int', min = 1 },
-    { name = 'simple_timeout', kind = 'int', min = 1 },
-    { name = 'stream_timeout', kind = 'int', min = 1 },
-    { name = 'headers_size_limit', kind = 'int', min = 1 },
-    { name = 'body_size_limit', kind = 'int', min = 1 },
     { name = 'main_page', kind = 'any' },
     { name = 'not_found_page', kind = 'any' },
     { name = 'favicon_ico', kind = 'any' },
     { name = 'robots_txt', kind = 'any' },
     { name = 'sitemap_xml', kind = 'any' },
-    { name = 'allow_websockets', kind = 'int', min = 0, max = 1 },
     { name = 'lock_secret', kind = 'str' },
   })
 
@@ -466,17 +435,11 @@ local function update_target(keys, raw_args)
   -- stylua: ignore
   redis.call(
     'HSET', target_key,
-    'connect_timeout', args.connect_timeout,
-    'simple_timeout', args.simple_timeout,
-    'stream_timeout', args.stream_timeout,
-    'headers_size_limit', args.headers_size_limit,
-    'body_size_limit', args.body_size_limit,
     'main_page', args.main_page,
     'not_found_page', args.not_found_page,
     'favicon_ico', args.favicon_ico,
     'robots_txt', args.robots_txt,
-    'sitemap_xml', args.sitemap_xml,
-    'allow_websockets', args.allow_websockets
+    'sitemap_xml', args.sitemap_xml
   )
 
   return redis.status_reply('OK target updated')

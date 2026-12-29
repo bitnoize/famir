@@ -1,7 +1,7 @@
 import { DIContainer } from '@famir/common'
 import {
   REDIRECTOR_REPOSITORY,
-  RedirectorModel,
+  RedirectorEntity,
   RedirectorRepository,
   ReplServerError,
 } from '@famir/domain'
@@ -41,7 +41,7 @@ export class RedirectorService {
   /**
    * Reads the redirector by its ID.
    */
-  async read(data: { campaignId: string; redirectorId: string }): Promise<RedirectorModel> {
+  async read(data: { campaignId: string; redirectorId: string }): Promise<RedirectorEntity> {
     const redirector = await this.redirectorRepository.read(data.campaignId, data.redirectorId)
 
     if (!redirector) {
@@ -54,7 +54,7 @@ export class RedirectorService {
   /**
    * Lists all redirectors for the campaign.
    */
-  async list(data: { campaignId: string }): Promise<RedirectorModel[]> {
+  async list(data: { campaignId: string }): Promise<RedirectorEntity[]> {
     const redirectors = await this.redirectorRepository.list(data.campaignId)
 
     if (!redirectors) {

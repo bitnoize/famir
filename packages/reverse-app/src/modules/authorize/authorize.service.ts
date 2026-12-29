@@ -1,20 +1,20 @@
 import { DIContainer } from '@famir/common'
 import {
   DatabaseError,
-  EnabledLureModel,
-  EnabledProxyModel,
+  EnabledLureEntity,
+  EnabledProxyEntity,
   HttpServerError,
   LURE_REPOSITORY,
-  LureModel,
+  LureEntity,
   LureRepository,
   PROXY_REPOSITORY,
-  ProxyModel,
+  ProxyEntity,
   ProxyRepository,
   REDIRECTOR_REPOSITORY,
-  RedirectorModel,
+  RedirectorEntity,
   RedirectorRepository,
   SESSION_REPOSITORY,
-  SessionModel,
+  SessionEntity,
   SessionRepository,
 } from '@famir/domain'
 
@@ -64,7 +64,7 @@ export class AuthorizeService {
     protected readonly sessionRepository: SessionRepository
   ) {}
 
-  async readProxy(data: { campaignId: string; proxyId: string }): Promise<EnabledProxyModel> {
+  async readProxy(data: { campaignId: string; proxyId: string }): Promise<EnabledProxyEntity> {
     const proxy = await this.proxyRepository.read(data.campaignId, data.proxyId)
 
     if (!proxy) {
@@ -73,7 +73,7 @@ export class AuthorizeService {
       })
     }
 
-    if (!ProxyModel.isEnabled(proxy)) {
+    if (!ProxyEntity.isEnabled(proxy)) {
       throw HttpServerError.serviceUnavailable(`Service unavailable`, {
         reason: `Proxy is disabled`,
       })
@@ -85,7 +85,7 @@ export class AuthorizeService {
   async readRedirector(data: {
     campaignId: string
     redirectorId: string
-  }): Promise<RedirectorModel> {
+  }): Promise<RedirectorEntity> {
     const redirector = await this.redirectorRepository.read(data.campaignId, data.redirectorId)
 
     if (!redirector) {
@@ -97,17 +97,17 @@ export class AuthorizeService {
     return redirector
   }
 
-  async findLure(data: { campaignId: string; path: string }): Promise<EnabledLureModel | null> {
+  async findLure(data: { campaignId: string; path: string }): Promise<EnabledLureEntity | null> {
     const lure = await this.lureRepository.find(data.campaignId, data.path)
 
-    if (!lure || !LureModel.isEnabled(lure)) {
+    if (!lure || !LureEntity.isEnabled(lure)) {
       return null
     }
 
     return lure
   }
 
-  async createSession(data: { campaignId: string }): Promise<SessionModel> {
+  async createSession(data: { campaignId: string }): Promise<SessionEntity> {
     try {
       return await this.sessionRepository.create(data.campaignId)
     } catch (error) {
@@ -125,7 +125,10 @@ export class AuthorizeService {
     }
   }
 
-  async authSession(data: { campaignId: string; sessionId: string }): Promise<SessionModel | null> {
+  async authSession(data: {
+    campaignId: string
+    sessionId: string
+  }): Promise<SessionEntity | null> {
     try {
       return await this.sessionRepository.auth(data.campaignId, data.sessionId)
     } catch (error) {

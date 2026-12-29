@@ -77,18 +77,7 @@ export const httpHeadersSchema: JSONSchemaType<HttpHeaders> = {
  */
 export const httpConnectionSchema: JSONSchemaType<HttpConnection> = {
   type: 'object',
-  additionalProperties: {
-    anyOf: [
-      {
-        type: 'number',
-        nullable: true,
-      },
-      {
-        type: 'string',
-        nullable: true,
-      },
-    ],
-  },
+  additionalProperties: true,
 } as const
 
 /**

@@ -50,7 +50,8 @@
   },
   "allowScripts": {
     "msgpackr-extract": true,
-    "node-libcurl": true
+    "node-libcurl": true,
+    "koffi@3.5.0": true
   },
   "dependencies": {
     "node-libcurl": "^5.2.0"

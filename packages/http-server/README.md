@@ -12,8 +12,8 @@ shared request context abstraction, and reusable server assets.
 ## Purpose
 
 - Adapted for the reverse-proxy pipeline.
-- Reusable router with middleware pipeline.
-- WebSocket support.
+- Reusable router with middleware chain support.
+- Allowed normal request and websocket connections.
 - Request context abstraction.
 - Assets with default server error page.
 
@@ -89,7 +89,9 @@ EtaTemplater.register(container)
 HttpServerAssets.register(container, assets)
 HttpServerRouter.register(container)
 HttpServerContextFactory.register(container)
-NativeHttpServer.register(container)
+NativeHttpServer.register(container, {
+  //bodySizeLimit: 10 * 1024 * 1024,
+})
 ```
 
 ## Resolve from DI container

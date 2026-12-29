@@ -1,5 +1,5 @@
+import { CampaignEntity } from './campaign.entity.js'
 import { CampaignLimiter } from './campaign.js'
-import { CampaignModel } from './campaign.model.js'
 
 /**
  * DI token for a campaign repository implementation.
@@ -54,10 +54,10 @@ export interface CampaignRepository {
    * Reads the campaign by its ID.
    *
    * @param campaignId - The campaign ID to read.
-   * @returns The campaign model, or `null` if the campaign is not found.
+   * @returns The campaign entity, or `null` if the campaign is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string): Promise<CampaignModel | null>
+  read(campaignId: string): Promise<CampaignEntity | null>
 
   /**
    * Acquires a distributed lock for the campaign.
@@ -150,10 +150,10 @@ export interface CampaignRepository {
    *
    * The campaigns are ordered by creation time (oldest first).
    *
-   * @returns The array of campaign models.
+   * @returns The array of campaign entities.
    * @throws DatabaseError If the data validation fails.
    */
-  list(): Promise<CampaignModel[]>
+  list(): Promise<CampaignEntity[]>
 
   /**
    * Checks the campaign limiter.

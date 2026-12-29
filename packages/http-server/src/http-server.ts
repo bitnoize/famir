@@ -1,11 +1,11 @@
 import { ConfigData } from '@famir/domain'
 
 /**
- * Options for a Native http-server.
+ * Settings for an http-server.
  */
-export interface NativeHttpServerOptions {
-  address: string
-  port: number
+export interface HttpServerSettings {
+  /** Maximum body size in bytes. */
+  bodySizeLimit: number
 }
 
 /**

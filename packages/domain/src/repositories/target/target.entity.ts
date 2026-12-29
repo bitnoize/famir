@@ -1,33 +1,34 @@
+import { HttpMode, HttpUrlProtocol } from '../../http-proto.js'
 import { TARGET_SUB_APEX, TargetAccessLevel } from './target.js'
 
 /**
- * Represents the target model.
+ * Represents the target entity.
  *
  * @category Target Repository
  */
-export class TargetModel {
+export class TargetEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends TargetModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends TargetEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Type guard to check if a model is enabled.
+   * Type guard to check if a entity is enabled.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is enabled, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is enabled, `false` otherwise.
    */
-  static isEnabled = <T extends TargetModel>(model: T): model is T & { isEnabled: true } => {
-    return model.isEnabled
+  static isEnabled = <T extends TargetEntity>(entity: T): entity is T & { isEnabled: true } => {
+    return entity.isEnabled
   }
 
   /**
-   * Creates a new target model instance.
+   * Creates a new target entity instance.
    *
    * @param campaignId - The ID of the campaign this target belongs to.
    * @param targetId - The unique identifier for the target.
@@ -41,17 +42,11 @@ export class TargetModel {
    * @param mirrorDomain - The mirror domain.
    * @param mirrorPort - The mirror server port.
    * @param label - The label for categorization.
-   * @param connectTimeout - The connection timeout in milliseconds.
-   * @param simpleTimeout - The simple request timeout in milliseconds.
-   * @param streamTimeout - The streaming request timeout in milliseconds.
-   * @param headersSizeLimit - The maximum headers size in bytes.
-   * @param bodySizeLimit - The maximum body size in bytes.
    * @param mainPage - The custom main page content.
    * @param notFoundPage - The custom not-found page content.
    * @param faviconIco - The custom favicon.ico content.
    * @param robotsTxt - The custom robots.txt content.
    * @param sitemapXml - The custom sitemap.xml content.
-   * @param allowWebSockets - The flag indicating if WebSocket connections allowed.
    * @param isEnabled - The flag indicating if the target is currently active for traffic routing.
    * @param messageCount - The total number of messages processed for this target.
    * @param createdAt - The date and time when the target was created.
@@ -69,17 +64,11 @@ export class TargetModel {
     readonly mirrorDomain: string,
     readonly mirrorPort: number,
     readonly label: string,
-    readonly connectTimeout: number,
-    readonly simpleTimeout: number,
-    readonly streamTimeout: number,
-    readonly headersSizeLimit: number,
-    readonly bodySizeLimit: number,
     readonly mainPage: string,
     readonly notFoundPage: string,
     readonly faviconIco: string,
     readonly robotsTxt: string,
     readonly sitemapXml: string,
-    readonly allowWebSockets: boolean,
     readonly isEnabled: boolean,
     readonly messageCount: number,
     readonly createdAt: Date
@@ -88,10 +77,11 @@ export class TargetModel {
   /**
    * The donor protocol.
    *
-   * @returns The 'https:' if donor is secure, 'http:' otherwise.
+   * @param mode - The variant of HTTP interaction.
+   * @returns The URL protocol given the donorSecure flag.
    */
-  get donorProtocol(): string {
-    return this.donorSecure ? 'https:' : 'http:'
+  donorProtocol(mode: HttpMode): HttpUrlProtocol {
+    return this.modeToProtocol[mode][this.donorSecure ? 1 : 0]
   }
 
   /**
@@ -124,19 +114,21 @@ export class TargetModel {
   /**
    * The full donor URL.
    *
+   * @param mode - The variant of HTTP interaction.
    * @returns The concatenation of donor protocol and host.
    */
-  get donorUrl(): string {
-    return [this.donorProtocol, '//', this.donorHost].join('')
+  donorUrl(mode: HttpMode): string {
+    return [this.donorProtocol(mode), '//', this.donorHost].join('')
   }
 
   /**
    * The mirror protocol.
    *
-   * @returns The 'https:' if mirror is secure, 'http:' otherwise.
+   * @param mode - The variant of HTTP interaction.
+   * @returns The URL protocol given the mirrorSecure flag.
    */
-  get mirrorProtocol(): string {
-    return this.mirrorSecure ? 'https:' : 'http:'
+  mirrorProtocol(mode: HttpMode): HttpUrlProtocol {
+    return this.modeToProtocol[mode][this.donorSecure ? 1 : 0]
   }
 
   /**
@@ -169,10 +161,11 @@ export class TargetModel {
   /**
    * The full mirror URL.
    *
+   * @param mode - The variant of HTTP interaction.
    * @returns The concatenation of mirror protocol and host.
    */
-  get mirrorUrl(): string {
-    return [this.mirrorProtocol, '//', this.mirrorHost].join('')
+  mirrorUrl(mode: HttpMode): string {
+    return [this.mirrorProtocol(mode), '//', this.mirrorHost].join('')
   }
 
   #flags: Set<string> = new Set()
@@ -213,14 +206,19 @@ export class TargetModel {
   removeFlag(flag: string) {
     this.#flags.delete(flag)
   }
+
+  private readonly modeToProtocol: Record<HttpMode, readonly [HttpUrlProtocol, HttpUrlProtocol]> = {
+    normal: ['http:', 'https:'],
+    websocket: ['ws:', 'wss:'],
+  }
 }
 
 /**
- * Represents the enabled target model.
+ * Represents the enabled target entity.
  *
  * @category Target Repository
  */
-export interface EnabledTargetModel extends TargetModel {
+export interface EnabledTargetEntity extends TargetEntity {
   /** Guaranteed to be `true` for enabled targets. */
   isEnabled: true
 }

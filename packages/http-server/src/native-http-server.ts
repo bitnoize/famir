@@ -22,8 +22,18 @@ import {
 } from './http-server-context-factory.js'
 import { HttpServerContext } from './http-server-context.js'
 import { HTTP_SERVER_ROUTER, HttpServerRouter } from './http-server-router.js'
-import { NativeHttpServerConfig, NativeHttpServerOptions } from './http-server.js'
+import { HttpServerSettings, NativeHttpServerConfig } from './http-server.js'
 import { nativeHttpServerConfigSchema } from './http-server.schemas.js'
+
+/**
+ * Options for a Native http-server.
+ */
+export interface NativeHttpServerOptions extends HttpServerSettings {
+  /** Listening address. */
+  address: string
+  /** Listening port. */
+  port: number
+}
 
 /**
  * Native-based http-server implementation.
@@ -37,7 +47,7 @@ export class NativeHttpServer implements HttpServer {
    *
    * @param container - The DI container to register in.
    */
-  static register(container: DIContainer) {
+  static register(container: DIContainer, settings?: Partial<HttpServerSettings>) {
     container.registerSingleton<HttpServer>(
       HTTP_SERVER,
       (c) =>
@@ -48,7 +58,8 @@ export class NativeHttpServer implements HttpServer {
           c.resolve<Templater>(TEMPLATER),
           c.resolve<HttpServerAssets>(HTTP_SERVER_ASSETS),
           c.resolve<HttpServerRouter>(HTTP_SERVER_ROUTER),
-          c.resolve<HttpServerContextFactory>(HTTP_SERVER_CONTEXT_FACTORY)
+          c.resolve<HttpServerContextFactory>(HTTP_SERVER_CONTEXT_FACTORY),
+          settings
         )
     )
   }
@@ -72,6 +83,7 @@ export class NativeHttpServer implements HttpServer {
    * @param assets - The assets instance.
    * @param router - The router instance.
    * @param contextFactory - The context factory instance.
+   * @param settings - The optional settings object.
    */
   constructor(
     protected readonly validator: Validator,
@@ -80,12 +92,13 @@ export class NativeHttpServer implements HttpServer {
     protected readonly templater: Templater,
     protected readonly assets: HttpServerAssets,
     protected readonly router: HttpServerRouter,
-    protected readonly contextFactory: HttpServerContextFactory
+    protected readonly contextFactory: HttpServerContextFactory,
+    settings: Partial<HttpServerSettings> = {}
   ) {
     this.validator.addSchema('http-server-config', nativeHttpServerConfigSchema)
 
     const conf = this.config.get<NativeHttpServerConfig>('http-server-config')
-    this.options = this.buildOptions(conf)
+    this.options = this.buildOptions(conf, settings)
 
     this.server = http.createServer()
 
@@ -221,7 +234,7 @@ export class NativeHttpServer implements HttpServer {
     res: http.ServerResponse
   ): Promise<void> {
     try {
-      const ctx = this.contextFactory.createNormal(req, res)
+      const ctx = this.contextFactory.createNormal(req, res, this.options)
 
       await this.processContext(ctx)
     } catch (error) {
@@ -258,7 +271,7 @@ export class NativeHttpServer implements HttpServer {
    */
   protected async handleWssConnection(ws: WebSocket, req: http.IncomingMessage): Promise<void> {
     try {
-      const ctx = this.contextFactory.createWebSocket(ws, req)
+      const ctx = this.contextFactory.createWebSocket(ws, req, this.options)
 
       await this.processContext(ctx)
     } catch (error) {
@@ -474,23 +487,35 @@ export class NativeHttpServer implements HttpServer {
   }
 
   /**
-   * Dumps a serializable representation of a request for logging.
+   * Converts validated configuration and settings to a http-server options.
    */
-  protected dumpRequest(req: http.IncomingMessage): object {
-    return {
-      method: req.method,
-      url: req.url,
-      headers: req.headers,
-    }
-  }
-
-  /**
-   * Converts validated configuration to an http-server options.
-   */
-  private buildOptions(conf: NativeHttpServerConfig): NativeHttpServerOptions {
-    return {
+  private buildOptions(
+    conf: NativeHttpServerConfig,
+    settings: Partial<HttpServerSettings>
+  ): NativeHttpServerOptions {
+    const options: NativeHttpServerOptions = {
+      bodySizeLimit: settings.bodySizeLimit ?? 10 * 1024 * 1024,
       address: conf.HTTP_SERVER_ADDRESS,
       port: conf.HTTP_SERVER_PORT,
     }
+
+    const errors: string[] = []
+
+    if (
+      !Number.isInteger(options.bodySizeLimit) ||
+      options.bodySizeLimit < 1024 ||
+      options.bodySizeLimit > 1024 * 1024 * 1024
+    ) {
+      errors.push(`Wrong bodySizeLimit setting`)
+    }
+
+    if (errors.length > 0) {
+      throw LifecycleError.create(`Build options failed`, {
+        service: 'http-server',
+        errors,
+      })
+    }
+
+    return options
   }
 }

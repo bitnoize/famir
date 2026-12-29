@@ -1,52 +1,17 @@
-import { HttpBody, HttpClientError, HttpHeaders, HttpMethod } from '@famir/domain'
-import type { PassThrough, Readable } from 'node:stream'
-
 /**
- * Base state for an HTTP interaction.
- *
- * @internal
+ * Settings for an http-client.
  */
-export interface HttpClientBaseState {
-  error: HttpClientError | null
-  settled: boolean
-  proxy: string
-  method: HttpMethod
-  url: string
-  requestHeaders: HttpHeaders
-  responseHeaders: Buffer[]
+export interface HttpClientSettings {
+  /** Timeout for a connection. */
   connectTimeout: number
-  timeout: number
-  headersSizeLimit: number
-}
-
-/**
- * State for a simple request with a simple response.
- *
- * @internal
- */
-export interface HttpClientSimpleState extends HttpClientBaseState {
-  requestBody: HttpBody
-  responseBody: Buffer[]
+  /** Simple request timeout. */
+  simpleTimeout: number
+  /** Stream response timeout. */
+  streamTimeout: number
+  /** Websocket connection timeout. */
+  websocketTimeout: number
+  /** Maximum body size in bytes. */
   bodySizeLimit: number
-}
-
-/**
- * State for a streaming request with a simple response.
- *
- * @internal
- */
-export interface HttpClientStreamRequestState extends HttpClientBaseState {
-  requestStream: Readable
-  responseBody: Buffer[]
-  bodySizeLimit: number
-}
-
-/**
- * State for a simple request with a streaming response.
- *
- * @internal
- */
-export interface HttpClientStreamResponseState extends HttpClientBaseState {
-  requestBody: HttpBody
-  responseStream: PassThrough
+  /** Allow insecure requests. */
+  insecure: boolean
 }

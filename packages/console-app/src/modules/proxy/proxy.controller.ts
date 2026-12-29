@@ -2,7 +2,7 @@ import { DIContainer } from '@famir/common'
 import {
   Logger,
   LOGGER,
-  ProxyModel,
+  ProxyEntity,
   TEMPLATER,
   Templater,
   Validator,
@@ -147,7 +147,7 @@ export class ProxyController extends BaseController {
           proxyId,
         })
 
-        this.showProxyModel(console, proxy)
+        this.showProxyEntity(console, proxy)
       }
     )
 
@@ -233,7 +233,7 @@ export class ProxyController extends BaseController {
     return this
   }
 
-  private showProxyModel(console: Console, proxy: ProxyModel) {
+  private showProxyEntity(console: Console, proxy: ProxyEntity) {
     console.table({
       campaignId: proxy.campaignId,
       proxyId: proxy.proxyId,
@@ -244,7 +244,7 @@ export class ProxyController extends BaseController {
     })
   }
 
-  private showProxyCollection(console: Console, proxies: ProxyModel[]) {
+  private showProxyCollection(console: Console, proxies: ProxyEntity[]) {
     console.table(
       proxies.map((proxy) => {
         return {
@@ -253,7 +253,7 @@ export class ProxyController extends BaseController {
           url: proxy.url,
           isEnabled: proxy.isEnabled,
           messageCount: proxy.messageCount,
-          createdAt: proxy.createdAt.toISOString(),
+          //createdAt: proxy.createdAt.toISOString(),
         }
       })
     )

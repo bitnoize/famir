@@ -1,4 +1,4 @@
-import { LureModel } from './lure.model.js'
+import { LureEntity } from './lure.entity.js'
 
 /**
  * DI token for a lure repository implementation.
@@ -48,10 +48,10 @@ export interface LureRepository {
    *
    * @param campaignId - The ID of the campaign containing the lure.
    * @param lureId - The lure ID to read.
-   * @returns The lure model, or `null` if the lure is not found.
+   * @returns The lure entity, or `null` if the lure is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string, lureId: string): Promise<LureModel | null>
+  read(campaignId: string, lureId: string): Promise<LureEntity | null>
 
   /**
    * Finds a lure by its URL path.
@@ -62,10 +62,10 @@ export interface LureRepository {
    *
    * @param campaignId - The ID of the campaign to search in.
    * @param path - The URL path to look up.
-   * @returns The lure model, or `null` if no lure matches the URL path.
+   * @returns The lure entity, or `null` if no lure matches the URL path.
    * @throws DatabaseError If the data validation fails.
    */
-  find(campaignId: string, path: string): Promise<LureModel | null>
+  find(campaignId: string, path: string): Promise<LureEntity | null>
 
   /**
    * Enables the lure, making it available for request routing.
@@ -131,8 +131,8 @@ export interface LureRepository {
    * Lures are ordered by creation time (oldest first).
    *
    * @param campaignId - The ID of the campaign to list lures for.
-   * @returns The array of lure models, or `null` if the campaign does not exist.
+   * @returns The array of lure entities, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string): Promise<LureModel[] | null>
+  list(campaignId: string): Promise<LureEntity[] | null>
 }

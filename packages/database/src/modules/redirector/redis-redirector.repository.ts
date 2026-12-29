@@ -8,7 +8,7 @@ import {
   Logger,
   LOGGER,
   REDIRECTOR_REPOSITORY,
-  RedirectorModel,
+  RedirectorEntity,
   RedirectorRepository,
   Validator,
   VALIDATOR,
@@ -85,15 +85,15 @@ export class RedisRedirectorRepository extends RedisBaseRepository implements Re
     }
   }
 
-  async read(campaignId: string, redirectorId: string): Promise<RedirectorModel | null> {
+  async read(campaignId: string, redirectorId: string): Promise<RedirectorEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_redirector(
+      const rawEntity = await this.connection.famir.read_redirector(
         this.options.prefix,
         campaignId,
         redirectorId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -220,7 +220,7 @@ export class RedisRedirectorRepository extends RedisBaseRepository implements Re
     }
   }
 
-  async list(campaignId: string): Promise<RedirectorModel[] | null> {
+  async list(campaignId: string): Promise<RedirectorEntity[] | null> {
     try {
       const index = await this.connection.famir.read_redirector_index(
         this.options.prefix,
@@ -252,41 +252,41 @@ export class RedisRedirectorRepository extends RedisBaseRepository implements Re
   }
 
   /**
-   * Converts raw Redis data to a redirector model.
+   * Converts raw Redis data to a redirector entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The redirector model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The redirector entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): RedirectorModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): RedirectorEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawRedirector>('database-raw-redirector', rawModel)
+    this.validateReply<RawRedirector>('database-raw-redirector', rawEntity)
 
-    return new RedirectorModel(
-      rawModel.campaign_id,
-      rawModel.redirector_id,
-      rawModel.page,
-      rawModel.fields,
-      rawModel.lure_count,
-      new Date(rawModel.created_at)
+    return new RedirectorEntity(
+      rawEntity.campaign_id,
+      rawEntity.redirector_id,
+      rawEntity.page,
+      rawEntity.fields,
+      rawEntity.lure_count,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts a list of raw Redis data to a list of redirector models.
+   * Converts a list of raw Redis data to a list of redirector entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of redirector models.
+   * @returns The array of redirector entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): RedirectorModel[] {
+  protected buildCollection(rawCollection: unknown): RedirectorEntity[] {
     this.validateArrayReply(rawCollection)
 
     return rawCollection
-      .map((rawModel) => this.buildModel(rawModel))
-      .filter(RedirectorModel.isNotNull)
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(RedirectorEntity.isNotNull)
   }
 }

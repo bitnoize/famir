@@ -2,7 +2,7 @@ import { DIContainer } from '@famir/common'
 import {
   Logger,
   LOGGER,
-  SessionModel,
+  SessionEntity,
   TEMPLATER,
   Templater,
   Validator,
@@ -109,7 +109,7 @@ export class SessionController extends BaseController {
           sessionId,
         })
 
-        this.showSessionModel(console, session)
+        this.showSessionEntity(console, session)
       }
     )
 
@@ -172,7 +172,7 @@ export class SessionController extends BaseController {
     return this
   }
 
-  private showSessionModel(console: Console, session: SessionModel) {
+  private showSessionEntity(console: Console, session: SessionEntity) {
     console.table({
       campaignId: session.campaignId,
       sessionId: session.sessionId,
@@ -185,7 +185,7 @@ export class SessionController extends BaseController {
     })
   }
 
-  private showSessionCollection(console: Console, sessions: SessionModel[]) {
+  private showSessionCollection(console: Console, sessions: SessionEntity[]) {
     console.table(
       sessions.map((session) => {
         return {
@@ -196,7 +196,7 @@ export class SessionController extends BaseController {
           isUpgraded: session.isUpgraded,
           isRevoked: session.isRevoked,
           messageCount: session.messageCount,
-          createdAt: session.createdAt.toISOString(),
+          //createdAt: session.createdAt.toISOString(),
         }
       })
     )

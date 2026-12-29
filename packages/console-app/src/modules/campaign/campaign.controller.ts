@@ -1,6 +1,6 @@
 import { DIContainer } from '@famir/common'
 import {
-  CampaignModel,
+  CampaignEntity,
   Logger,
   LOGGER,
   ReplServerError,
@@ -201,7 +201,7 @@ export class CampaignController extends BaseController {
           campaignId,
         })
 
-        this.showCampaignModel(console, campaign)
+        this.showCampaignEntity(console, campaign)
       }
     )
 
@@ -334,7 +334,7 @@ export class CampaignController extends BaseController {
     return this
   }
 
-  protected showCampaignModel(console: Console, campaign: CampaignModel) {
+  protected showCampaignEntity(console: Console, campaign: CampaignEntity) {
     console.table({
       campaignId: campaign.campaignId,
       mirrorDomain: campaign.mirrorDomain,
@@ -364,16 +364,16 @@ export class CampaignController extends BaseController {
     }
   }
 
-  protected showCampaignCollection(console: Console, campaigns: CampaignModel[]) {
+  protected showCampaignCollection(console: Console, campaigns: CampaignEntity[]) {
     console.table(
       campaigns.map((campaign) => {
         return {
           campaignId: campaign.campaignId,
           mirrorDomain: campaign.mirrorDomain,
           isLocked: campaign.isLocked,
-          sessionHistory: campaign.sessionHistory,
-          messageHistory: campaign.messageHistory,
-          createdAt: campaign.createdAt.toISOString(),
+          sessionCount: campaign.sessionCount,
+          messageCount: campaign.messageCount,
+          //createdAt: campaign.createdAt.toISOString(),
         }
       })
     )
@@ -461,17 +461,11 @@ export class CampaignController extends BaseController {
         mirrorSub: rawTarget.mirrorSub,
         mirrorPort: rawTarget.mirrorPort,
         label: rawTarget.label ?? '',
-        connectTimeout: rawTarget.connectTimeout ?? 10 * 1000,
-        simpleTimeout: rawTarget.simpleTimeout ?? 60 * 1000,
-        streamTimeout: rawTarget.streamTimeout ?? 300 * 1000,
-        headersSizeLimit: rawTarget.headersSizeLimit ?? 10 * 1024,
-        bodySizeLimit: rawTarget.bodySizeLimit ?? 10 * 1024 * 1024,
         mainPage: rawTarget.mainPage ?? '',
         notFoundPage: rawTarget.notFoundPage ?? '',
         faviconIco: rawTarget.faviconIco ?? '',
         robotsTxt: rawTarget.robotsTxt ?? '',
         sitemapXml: rawTarget.sitemapXml ?? '',
-        allowWebSockets: rawTarget.allowWebSockets ?? false,
         isEnabled: rawTarget.isEnabled ?? false,
       }
     })

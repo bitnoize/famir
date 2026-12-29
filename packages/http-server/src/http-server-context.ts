@@ -1,4 +1,12 @@
-import { HttpBody, HttpConnection, HttpMethod, HttpServerError } from '@famir/domain'
+import {
+  HttpBody,
+  HttpConnection,
+  HttpMethod,
+  HttpMode,
+  HttpReadableStream,
+  HttpServerError,
+  HttpWritableStream,
+} from '@famir/domain'
 import {
   bowserParse,
   BowserResult,
@@ -11,8 +19,15 @@ import {
 } from '@famir/http-tools'
 import forwarded from 'forwarded'
 import http from 'node:http'
-import type { Duplex, Readable, Writable } from 'node:stream'
+import { type Duplex } from 'node:stream'
 import WebSocket, { createWebSocketStream } from 'ws'
+
+/**
+ * Options for an http-server context
+ */
+export interface HttpServerContextOptions {
+  bodySizeLimit: number
+}
 
 /**
  * Represents the shared state of an http-server context.
@@ -23,19 +38,14 @@ import WebSocket, { createWebSocketStream } from 'ws'
 export type HttpServerContextState = object
 
 /**
- * Variants of http-server context type.
- */
-export type HttpServerContextType = 'normal' | 'websocket'
-
-/**
  * Represents the http-server context of a normal HTTP request or WebSocket connection.
  *
  * Contains all request/response data, utility methods, and lifecycle state.
  * This is the primary object passed to middleware functions.
  */
 export interface HttpServerContext {
-  /** Associated context type. */
-  readonly type: HttpServerContextType
+  /** Associated interaction mode. */
+  readonly mode: HttpMode
 
   /** Associated shared state. */
   readonly state: HttpServerContextState
@@ -65,22 +75,22 @@ export interface HttpServerContext {
   readonly responseBody: HttpBodyWrap
 
   /** Readable stream for the request body. */
-  readonly requestStream: Readable
+  readonly requestStream: HttpReadableStream
 
   /** Writable stream for the response body. */
-  readonly responseStream: Writable
+  readonly responseStream: HttpWritableStream
 
   /**
-   * Checks if context type is 'normal'.
+   * Checks if context mode is 'normal'.
    *
-   * @throws Error If context type is not 'normal'.
+   * @throws Error If context mode is not 'normal'.
    */
   sureNormal(): void
 
   /**
-   * Checks if context type is 'websocket'.
+   * Checks if context mode is 'websocket'.
    *
-   * @throws Error If context type is not 'websocket'.
+   * @throws Error If context mode is not 'websocket'.
    */
   sureWebsocket(): void
 
@@ -106,10 +116,9 @@ export interface HttpServerContext {
   /**
    * Loads the request body into memory.
    *
-   * @param bodySizeLimit - The maximum body size in bytes.
    * @throws HttpServerError If the body exceeds the size limit.
    */
-  loadRequest(bodySizeLimit: number): Promise<void>
+  loadRequest(): Promise<void>
 
   /**
    * Sends the response headers to the client.
@@ -191,12 +200,14 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
   /**
    * Creates a new context instance.
    *
-   * @param type - The variant of context type.
+   * @param mode - The variant of HTTP interaction.
    * @param req - The server request object.
+   * @param options - The server context options.
    */
   constructor(
-    readonly type: HttpServerContextType,
-    protected readonly req: http.IncomingMessage
+    readonly mode: HttpMode,
+    protected readonly req: http.IncomingMessage,
+    protected readonly options: HttpServerContextOptions
   ) {
     try {
       this.method = HttpMethodWrap.fromReq(req)
@@ -217,19 +228,19 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
     }
   }
 
-  abstract get requestStream(): Readable
+  abstract get requestStream(): HttpReadableStream
 
-  abstract get responseStream(): Writable
+  abstract get responseStream(): HttpWritableStream
 
   sureNormal() {
-    if (this.type !== 'normal') {
-      throw new Error(`Only 'normal' context type allowed`)
+    if (this.mode !== 'normal') {
+      throw new Error(`Only 'normal' mode allowed`)
     }
   }
 
   sureWebsocket() {
-    if (this.type !== 'websocket') {
-      throw new Error(`Only 'websocket' context type allowed`)
+    if (this.mode !== 'websocket') {
+      throw new Error(`Only 'websocket' mode allowed`)
     }
   }
 
@@ -257,7 +268,7 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
     return this.method.is(method) && this.url.isPath(path)
   }
 
-  abstract loadRequest(bodySizeLimit: number): Promise<void>
+  abstract loadRequest(): Promise<void>
 
   abstract sendHead(): void
 
@@ -353,7 +364,7 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
 
   dump(): object {
     return {
-      type: this.type,
+      mode: this.mode,
       trace: this.trace,
       method: this.method.get(),
       url: this.url.toRelative(),
@@ -371,99 +382,6 @@ export abstract class HttpServerBaseContext implements HttpServerContext {
       totalTime: this.totalTime,
     }
   }
-
-  /**
-   * Loads the request body from a readable stream.
-   *
-   * @param requestStream - The readable stream to read from.
-   * @param bodySizeLimit - The maximum body size in bytes.
-   * @returns A promise that resolves to the loaded body buffer.
-   * @throws HttpServerError If the body exceeds the size limit or an error occurs.
-   */
-  protected loadRequestBody(requestStream: Readable, bodySizeLimit: number): Promise<HttpBody> {
-    return new Promise<HttpBody>((resolve, reject) => {
-      const chunks: Buffer[] = []
-      let requestBodySize = 0
-
-      requestStream.on('data', (chunk: Buffer) => {
-        if (requestBodySize + chunk.length > bodySizeLimit) {
-          requestStream.destroy()
-
-          reject(
-            HttpServerError.contentTooLarge(`Content too large`, {
-              reason: `Request body size limit exceeded`,
-              bodySizeLimit,
-            })
-          )
-
-          return
-        }
-
-        chunks.push(chunk)
-
-        requestBodySize += chunk.length
-      })
-
-      requestStream.on('end', () => {
-        const requestBody = this.parseRawBody(chunks)
-
-        resolve(requestBody)
-      })
-
-      requestStream.on('error', (error) => {
-        reject(
-          HttpServerError.badRequest(
-            `Bad request`,
-            {
-              reason: `Load request body failed`,
-            },
-            error
-          )
-        )
-      })
-    })
-  }
-
-  /**
-   * Sends the response body to the client.
-   *
-   * @param responseStream - The writable stream to write to.
-   * @param responseBody - The body buffer to send.
-   * @returns A promise that resolves when the body has been sent.
-   * @throws HttpServerError If sending fails.
-   */
-  protected sendResponseBody(responseStream: Writable, responseBody: HttpBody): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      responseStream.end(responseBody, (error?: Error) => {
-        if (error) {
-          reject(
-            HttpServerError.internalError(
-              `Internal error`,
-              {
-                reason: `Send response body failed`,
-              },
-              error
-            )
-          )
-
-          return
-        }
-
-        resolve()
-      })
-    })
-  }
-
-  /**
-   * Concatenates buffer chunks into a single Buffer.
-   */
-  protected parseRawBody(chunks: Buffer[]): HttpBody {
-    try {
-      return Buffer.concat(chunks)
-    } catch {
-      return Buffer.alloc(0)
-    }
-  }
 }
 
 /**
@@ -477,15 +395,17 @@ export class HttpServerNormalContext extends HttpServerBaseContext {
    *
    * @param req - The server request object.
    * @param res - The server response object.
+   * @param options - The server context options.
    */
   constructor(
     req: http.IncomingMessage,
-    protected readonly res: http.ServerResponse
+    protected readonly res: http.ServerResponse,
+    options: HttpServerContextOptions
   ) {
-    super('normal', req)
+    super('normal', req, options)
 
     this.method.freeze()
-    this.url.freeze()
+    this.url.set('protocol', 'http:').freeze()
     this.requestHeaders.freeze()
 
     this.res.on('close', () => {
@@ -493,16 +413,16 @@ export class HttpServerNormalContext extends HttpServerBaseContext {
     })
   }
 
-  override get requestStream(): Readable {
+  override get requestStream(): HttpReadableStream {
     return this.req
   }
 
-  override get responseStream(): Writable {
+  override get responseStream(): HttpWritableStream {
     return this.res
   }
 
-  override async loadRequest(bodySizeLimit: number): Promise<void> {
-    const requestBody = await this.loadRequestBody(this.req, bodySizeLimit)
+  override async loadRequest(): Promise<void> {
+    const requestBody = await this.loadRequestBody(this.req, this.options.bodySizeLimit)
 
     this.requestBody.set(requestBody).freeze()
   }
@@ -542,6 +462,80 @@ export class HttpServerNormalContext extends HttpServerBaseContext {
   override get isComplete(): boolean {
     return this.res.writableEnded
   }
+
+  /**
+   * Loads the request body from a readable stream.
+   */
+  protected loadRequestBody(
+    requestStream: HttpReadableStream,
+    bodySizeLimit: number
+  ): Promise<HttpBody> {
+    return new Promise<HttpBody>((resolve, reject) => {
+      const chunks: Buffer[] = []
+      let bodySize = 0
+
+      requestStream.on('data', (chunk: Buffer) => {
+        if (bodySize + chunk.length > bodySizeLimit) {
+          requestStream.destroy()
+
+          reject(
+            HttpServerError.contentTooLarge(`Content too large`, {
+              reason: `Request body size limit exceeded`,
+            })
+          )
+
+          return
+        }
+
+        chunks.push(chunk)
+        bodySize += chunk.length
+      })
+
+      requestStream.on('end', () => {
+        resolve(Buffer.concat(chunks))
+      })
+
+      requestStream.on('error', (error) => {
+        reject(
+          HttpServerError.badRequest(
+            `Bad request`,
+            {
+              reason: `Load request body failed`,
+            },
+            error
+          )
+        )
+      })
+    })
+  }
+
+  /**
+   * Sends the response body to the writable stream.
+   */
+  protected sendResponseBody(
+    responseStream: HttpWritableStream,
+    responseBody: HttpBody
+  ): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      responseStream.end(responseBody, (error?: Error) => {
+        if (error) {
+          reject(
+            HttpServerError.internalError(
+              `Internal error`,
+              {
+                reason: `Send response body failed`,
+              },
+              error
+            )
+          )
+
+          return
+        }
+
+        resolve()
+      })
+    })
+  }
 }
 
 /**
@@ -550,59 +544,61 @@ export class HttpServerNormalContext extends HttpServerBaseContext {
  * Handles WebSocket connection lifecycle with duplex streaming support.
  */
 export class HttpServerWebSocketContext extends HttpServerBaseContext {
-  protected readonly duplexStream: Duplex
+  protected readonly socket: Duplex
 
   /**
    * Creates a new WebSocket context.
    *
    * @param ws - The WebSocket connection.
    * @param req - The server request object.
+   * @param options - The server context options.
    */
   constructor(
     protected readonly ws: WebSocket,
-    req: http.IncomingMessage
+    req: http.IncomingMessage,
+    options: HttpServerContextOptions
   ) {
-    super('websocket', req)
+    super('websocket', req, options)
 
     this.method.freeze()
-    this.url.freeze()
+    this.url.set('protocol', 'ws:').freeze()
     this.requestHeaders.freeze()
+    this.requestBody.freeze()
     this.status.set(101).freeze()
     this.responseHeaders.freeze()
     this.responseBody.freeze()
 
-    this.duplexStream = createWebSocketStream(ws)
+    this.socket = createWebSocketStream(ws)
 
-    this.duplexStream.on('close', () => {
+    this.socket.on('close', () => {
       this.finishTime = Date.now()
     })
   }
 
-  override get requestStream(): Readable {
-    return this.duplexStream
+  override get requestStream(): HttpReadableStream {
+    return this.socket
   }
 
-  override get responseStream(): Writable {
-    return this.duplexStream
+  override get responseStream(): HttpWritableStream {
+    return this.socket
   }
 
-  override async loadRequest(bodySizeLimit: number): Promise<void> {
-    const requestBody = await this.loadRequestBody(this.req, bodySizeLimit)
-
-    this.requestBody.set(requestBody).freeze()
+  // eslint-disable-next-line @typescript-eslint/require-await
+  override async loadRequest(): Promise<void> {
+    throw new Error(`Not available for websocket context`)
   }
 
   override sendHead() {
-    throw new Error(`Not implemented for websocket context`)
+    throw new Error(`Not available for websocket context`)
   }
 
   override sendResponse(): Promise<void> {
-    throw new Error(`Not implemented for websocket context`)
+    throw new Error(`Not available for websocket context`)
   }
 
   override close() {
     if (!this.isComplete) {
-      this.ws.close()
+      this.ws.close(1000)
     }
   }
 

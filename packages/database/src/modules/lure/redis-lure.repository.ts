@@ -8,7 +8,7 @@ import {
   Logger,
   LOGGER,
   LURE_REPOSITORY,
-  LureModel,
+  LureEntity,
   LureRepository,
   Validator,
   VALIDATOR,
@@ -88,15 +88,15 @@ export class RedisLureRepository extends RedisBaseRepository implements LureRepo
     }
   }
 
-  async read(campaignId: string, lureId: string): Promise<LureModel | null> {
+  async read(campaignId: string, lureId: string): Promise<LureEntity | null> {
     try {
-      const rawModel = await this.connection.famir.read_lure(
+      const rawEntity = await this.connection.famir.read_lure(
         this.options.prefix,
         campaignId,
         lureId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -109,7 +109,7 @@ export class RedisLureRepository extends RedisBaseRepository implements LureRepo
     }
   }
 
-  async find(campaignId: string, path: string): Promise<LureModel | null> {
+  async find(campaignId: string, path: string): Promise<LureEntity | null> {
     try {
       const lureId = await this.connection.famir.find_lure_id(this.options.prefix, campaignId, path)
 
@@ -119,13 +119,13 @@ export class RedisLureRepository extends RedisBaseRepository implements LureRepo
 
       this.validateStringReply(lureId)
 
-      const rawModel = await this.connection.famir.read_lure(
+      const rawEntity = await this.connection.famir.read_lure(
         this.options.prefix,
         campaignId,
         lureId
       )
 
-      return this.buildModel(rawModel)
+      return this.buildEntity(rawEntity)
     } catch (error) {
       throw DatabaseError.wrap(error, {
         repository: this.repositoryName,
@@ -214,7 +214,7 @@ export class RedisLureRepository extends RedisBaseRepository implements LureRepo
     }
   }
 
-  async list(campaignId: string): Promise<LureModel[] | null> {
+  async list(campaignId: string): Promise<LureEntity[] | null> {
     try {
       const index = await this.connection.famir.read_lure_index(this.options.prefix, campaignId)
 
@@ -243,40 +243,42 @@ export class RedisLureRepository extends RedisBaseRepository implements LureRepo
   }
 
   /**
-   * Converts raw Redis data to a lure model.
+   * Converts raw Redis data to a lure entity.
    *
-   * @param rawModel - The raw data from Redis.
-   * @returns The lure model, or `null` if the raw data is `null`.
+   * @param rawEntity - The raw data from Redis.
+   * @returns The lure entity, or `null` if the raw data is `null`.
    * @throws DatabaseError If the raw data fails validation.
    */
-  protected buildModel(rawModel: unknown): LureModel | null {
-    if (rawModel === null) {
+  protected buildEntity(rawEntity: unknown): LureEntity | null {
+    if (rawEntity === null) {
       return null
     }
 
-    this.validateReply<RawLure>('database-raw-lure', rawModel)
+    this.validateReply<RawLure>('database-raw-lure', rawEntity)
 
-    return new LureModel(
-      rawModel.campaign_id,
-      rawModel.lure_id,
-      rawModel.path,
-      rawModel.redirector_id,
-      rawModel.is_enabled,
-      rawModel.session_count,
-      new Date(rawModel.created_at)
+    return new LureEntity(
+      rawEntity.campaign_id,
+      rawEntity.lure_id,
+      rawEntity.path,
+      rawEntity.redirector_id,
+      rawEntity.is_enabled,
+      rawEntity.session_count,
+      new Date(rawEntity.created_at)
     )
   }
 
   /**
-   * Converts a list of raw Redis data to a list of lure models.
+   * Converts a list of raw Redis data to a list of lure entities.
    *
    * @param rawCollection - The array of raw data from Redis.
-   * @returns The array of lure models.
+   * @returns The array of lure entities.
    * @throws DatabaseError If the array of raw data fails validation.
    */
-  protected buildCollection(rawCollection: unknown): LureModel[] {
+  protected buildCollection(rawCollection: unknown): LureEntity[] {
     this.validateArrayReply(rawCollection)
 
-    return rawCollection.map((rawModel) => this.buildModel(rawModel)).filter(LureModel.isNotNull)
+    return rawCollection
+      .map((rawEntity) => this.buildEntity(rawEntity))
+      .filter(LureEntity.isNotNull)
   }
 }

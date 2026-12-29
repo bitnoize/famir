@@ -1,13 +1,13 @@
 import { decrypt, DIContainer, encrypt, randomIdentSchema, randomName } from '@famir/common'
 import { redirectorParamsSchema, upgradeSessionParamsSchema } from '@famir/database'
 import {
-  CampaignModel,
+  CampaignEntity,
   HttpCookie,
   Logger,
   LOGGER,
-  RedirectorModel,
+  RedirectorEntity,
   RedirectorParams,
-  SessionModel,
+  SessionEntity,
   TEMPLATER,
   Templater,
   UpgradeSessionParams,
@@ -24,7 +24,7 @@ import {
 import { REVERSE_TENANT_SWITCH, ReverseTenantSwitch } from '../../reverse-tenant-switch.js'
 import {
   BaseController,
-  ReverseDispatchContextType,
+  ReverseDispatchHttpMode,
   ReverseDispatchTargetAccessLevel,
 } from '../base/index.js'
 import { AUTHORIZE_SERVICE, type AuthorizeService } from './authorize.service.js'
@@ -103,7 +103,7 @@ export class AuthorizeController extends BaseController {
 
   main(): this {
     this.router.add('authorize-main', async (ctx, next) => {
-      await this.dispatchMain[ctx.type](ctx, next)
+      await this.dispatchMain[ctx.mode](ctx, next)
     })
 
     return this
@@ -125,7 +125,7 @@ export class AuthorizeController extends BaseController {
     return this
   }
 
-  protected dispatchMain: ReverseDispatchContextType = {
+  private dispatchMain: ReverseDispatchHttpMode = {
     normal: async (ctx, next) => {
       const target = this.getState(ctx, 'target')
 
@@ -139,7 +139,7 @@ export class AuthorizeController extends BaseController {
     },
   }
 
-  protected dispatchMainNormal: ReverseDispatchTargetAccessLevel = {
+  private dispatchMainNormal: ReverseDispatchTargetAccessLevel = {
     transparent: async (ctx, next) => {
       const campaign = this.getState(ctx, 'campaign')
       const target = this.getState(ctx, 'target')
@@ -150,7 +150,7 @@ export class AuthorizeController extends BaseController {
         return
       }
 
-      let session: SessionModel | null = null
+      let session: SessionEntity | null = null
 
       const sessionCookie = this.getSessionCookie(ctx, campaign)
       if (this.checkSessionCookie(sessionCookie)) {
@@ -381,7 +381,7 @@ export class AuthorizeController extends BaseController {
     },
   }
 
-  protected dispatchMainWebSocket: ReverseDispatchTargetAccessLevel = {
+  private dispatchMainWebSocket: ReverseDispatchTargetAccessLevel = {
     transparent: async (ctx, next) => {
       const campaign = this.getState(ctx, 'campaign')
       const target = this.getState(ctx, 'target')
@@ -392,7 +392,7 @@ export class AuthorizeController extends BaseController {
         return
       }
 
-      let session: SessionModel | null = null
+      let session: SessionEntity | null = null
 
       const sessionCookie = this.getSessionCookie(ctx, campaign)
       if (this.checkSessionCookie(sessionCookie)) {
@@ -415,13 +415,6 @@ export class AuthorizeController extends BaseController {
 
       this.setState(ctx, 'proxy', proxy)
       this.setState(ctx, 'session', session)
-
-      if (campaign.hasFlag('verbose')) {
-        ctx.responseHeaders.merge({
-          'X-Famir-Session-Id': session.sessionId,
-          'X-Famir-Proxy-Id': proxy.proxyId,
-        })
-      }
 
       await next()
     },
@@ -462,34 +455,27 @@ export class AuthorizeController extends BaseController {
       this.setState(ctx, 'proxy', proxy)
       this.setState(ctx, 'session', session)
 
-      if (campaign.hasFlag('verbose')) {
-        ctx.responseHeaders.merge({
-          'X-Famir-Session-Id': session.sessionId,
-          'X-Famir-Proxy-Id': proxy.proxyId,
-        })
-      }
-
       await next()
     },
   }
 
-  protected getSessionCookie(
+  private getSessionCookie(
     ctx: HttpServerContext,
-    campaign: CampaignModel
+    campaign: CampaignEntity
   ): HttpCookie | undefined {
     const cookies = ctx.requestHeaders.getCookies()
 
     return cookies ? cookies[campaign.sessionCookieName] : undefined
   }
 
-  protected checkSessionCookie(value: unknown): value is string {
+  private checkSessionCookie(value: unknown): value is string {
     return this.validator.guardSchema<string>('reverse-authorize-session-cookie', value)
   }
 
-  protected persistSessionCookie(
+  private persistSessionCookie(
     ctx: HttpServerContext,
-    campaign: CampaignModel,
-    session: SessionModel
+    campaign: CampaignEntity,
+    session: SessionEntity
   ) {
     ctx.sureNormal()
 
@@ -506,7 +492,7 @@ export class AuthorizeController extends BaseController {
     ctx.responseHeaders.setSetCookies(setCookies)
   }
 
-  protected removeSessionCookie(ctx: HttpServerContext, campaign: CampaignModel) {
+  private removeSessionCookie(ctx: HttpServerContext, campaign: CampaignEntity) {
     ctx.sureNormal()
 
     const setCookies = ctx.responseHeaders.getSetCookies() ?? {}
@@ -522,9 +508,9 @@ export class AuthorizeController extends BaseController {
     ctx.responseHeaders.setSetCookies(setCookies)
   }
 
-  protected parseUpgradeSessionParams(
+  private parseUpgradeSessionParams(
     ctx: HttpServerContext,
-    campaign: CampaignModel
+    campaign: CampaignEntity
   ): UpgradeSessionParams | null {
     try {
       const urlParams = ctx.url.getQueryString()
@@ -547,10 +533,10 @@ export class AuthorizeController extends BaseController {
     }
   }
 
-  protected parseRedirectorParams(
+  private parseRedirectorParams(
     ctx: HttpServerContext,
-    campaign: CampaignModel,
-    redirector: RedirectorModel
+    campaign: CampaignEntity,
+    redirector: RedirectorEntity
   ): RedirectorParams | null {
     try {
       const urlParams = ctx.url.getQueryString()

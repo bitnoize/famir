@@ -9,23 +9,23 @@ import {
 } from '../../http-proto.js'
 
 /**
- * Represents the message model.
+ * Represents the message entity.
  *
  * @category Message Repository
  */
-export class MessageModel {
+export class MessageEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends MessageModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends MessageEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Creates a new message model instance.
+   * Creates a new message entity instance.
    *
    * @param campaignId - The ID of the campaign this message belongs to.
    * @param messageId - The unique identifier for the message.
@@ -68,13 +68,13 @@ export class MessageModel {
 }
 
 /**
- * Represents the full message model.
+ * Represents the full message entity.
  *
  * @category Message Repository
  */
-export class FullMessageModel extends MessageModel {
+export class FullMessageEntity extends MessageEntity {
   /**
-   * Creates a new full message model instance.
+   * Creates a new full message entity instance.
    *
    * @param campaignId - The ID of the campaign this message belongs to.
    * @param messageId - The unique identifier for the message.

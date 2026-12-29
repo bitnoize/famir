@@ -1,5 +1,11 @@
-import type { Readable } from 'node:stream'
-import { HttpBody, HttpConnection, HttpHeaders, HttpMethod } from '../../http-proto.js'
+import {
+  HttpBody,
+  HttpConnection,
+  HttpDuplexStream,
+  HttpHeaders,
+  HttpMethod,
+  HttpReadableStream,
+} from '../../http-proto.js'
 import { HttpClientError } from './http-client.error.js'
 
 /**
@@ -16,8 +22,6 @@ export const HTTP_CLIENT = Symbol('HttpClient')
  */
 interface HttpClientBaseResult {
   readonly error: HttpClientError | null
-  readonly status: number
-  readonly responseHeaders: HttpHeaders
   readonly connection: HttpConnection
 }
 
@@ -27,6 +31,8 @@ interface HttpClientBaseResult {
  * @category HttpClient Service
  */
 export interface HttpClientSimpleResult extends HttpClientBaseResult {
+  readonly status: number
+  readonly responseHeaders: HttpHeaders
   readonly responseBody: HttpBody
 }
 
@@ -36,7 +42,18 @@ export interface HttpClientSimpleResult extends HttpClientBaseResult {
  * @category HttpClient Service
  */
 export interface HttpClientStreamResult extends HttpClientBaseResult {
-  readonly responseStream: Readable
+  readonly status: number
+  readonly responseHeaders: HttpHeaders
+  readonly responseStream: HttpReadableStream
+}
+
+/**
+ * WebSocket result.
+ *
+ * @category HttpClient Service
+ */
+export interface HttpClientWebSocketResult extends HttpClientBaseResult {
+  readonly socket: HttpDuplexStream
 }
 
 /**
@@ -45,13 +62,6 @@ export interface HttpClientStreamResult extends HttpClientBaseResult {
  * Designed to not throw exceptions, but always return a result
  * with an optional `error` attribute.
  *
- * Provides methods for making HTTP requests:
- * - Simple request/response
- * - Streaming request with simple response
- * - Simple request with streaming response
- *
- * All methods support proxy configuration and timeouts.
- *
  * @category HttpClient Service
  */
 export interface HttpClient {
@@ -59,17 +69,12 @@ export interface HttpClient {
    * Performs a simple HTTP request and returns a simple response.
    *
    * Both the request body and response body are fully loaded into memory.
-   * Suitable for small to medium-sized payloads.
    *
    * @param proxy - The proxy URL.
    * @param method - The request method.
    * @param url - The target URL.
    * @param requestHeaders - The request headers to send.
    * @param requestBody - The request body as a Buffer.
-   * @param connectTimeout - The connection timeout in milliseconds.
-   * @param timeout - The total request timeout in milliseconds.
-   * @param headersSizeLimit - The maximum headers size in bytes.
-   * @param bodySizeLimit - The maximum body size in bytes.
    * @returns The result object containing the response and error details.
    */
   simple(
@@ -77,66 +82,40 @@ export interface HttpClient {
     method: HttpMethod,
     url: string,
     requestHeaders: HttpHeaders,
-    requestBody: HttpBody,
-    connectTimeout: number,
-    timeout: number,
-    headersSizeLimit: number,
-    bodySizeLimit: number
-  ): Promise<HttpClientSimpleResult>
-
-  /**
-   * Performs a streaming HTTP request and returns a simple response.
-   *
-   * The request body is streamed from a readable stream, allowing large uploads.
-   * The response body is fully loaded into memory.
-   *
-   * @param proxy - The proxy URL.
-   * @param method - The request method.
-   * @param url - The target URL.
-   * @param requestHeaders - The request headers to send.
-   * @param requestStream - The request body as a readable stream.
-   * @param connectTimeout - The connection timeout in milliseconds.
-   * @param timeout - The total request timeout in milliseconds.
-   * @param headersSizeLimit - The maximum headers size in bytes.
-   * @param bodySizeLimit - The maximum body size in bytes.
-   * @returns The result object containing the response and error details.
-   */
-  streamRequest(
-    proxy: string,
-    method: HttpMethod,
-    url: string,
-    requestHeaders: HttpHeaders,
-    requestStream: Readable,
-    connectTimeout: number,
-    timeout: number,
-    headersSizeLimit: number,
-    bodySizeLimit: number
+    requestBody: HttpBody
   ): Promise<HttpClientSimpleResult>
 
   /**
    * Performs a simple HTTP request and returns a streaming response.
    *
    * The request body is fully loaded into memory, but the response is streamed,
-   * allowing large downloads to be processed incrementally.
    *
    * @param proxy - The proxy URL.
    * @param method - The request method.
    * @param url - The target URL.
    * @param requestHeaders - The request headers to send.
    * @param requestBody - The request body as a Buffer.
-   * @param connectTimeout - The connection timeout in milliseconds.
-   * @param timeout - The total request timeout in milliseconds.
-   * @param headersSizeLimit - The maximum headers size in bytes.
    * @returns The result object containing the response and error details.
    */
-  streamResponse(
+  stream(
     proxy: string,
     method: HttpMethod,
     url: string,
     requestHeaders: HttpHeaders,
-    requestBody: HttpBody,
-    connectTimeout: number,
-    timeout: number,
-    headersSizeLimit: number
+    requestBody: HttpBody
   ): Promise<HttpClientStreamResult>
+
+  /**
+   * Performs a websocket connection.
+   *
+   * @param proxy - The proxy URL.
+   * @param url - The target URL.
+   * @param requestHeaders - The request headers to send.
+   * @returns The result object containing the response and error details.
+   */
+  websocket(
+    proxy: string,
+    url: string,
+    requestHeaders: HttpHeaders
+  ): Promise<HttpClientWebSocketResult>
 }

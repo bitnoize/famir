@@ -17,7 +17,7 @@ import {
 } from '@famir/http-server'
 import { HttpMessage } from '@famir/http-tools'
 import { REVERSE_TENANT_SWITCH, ReverseTenantSwitch } from '../../reverse-tenant-switch.js'
-import { BaseController, ReverseDispatchContextType } from '../base/index.js'
+import { BaseController } from '../base/index.js'
 import { SETUP_MIRROR_SERVICE, type SetupMirrorService } from './setup-mirror.service.js'
 
 /**
@@ -114,15 +114,24 @@ export class SetupMirrorController extends BaseController {
         campaignId,
       })
 
+      const message = new HttpMessage(ctx.mode)
+
       this.setState(ctx, 'campaign', campaign)
       this.setState(ctx, 'target', target)
       this.setState(ctx, 'targets', targets)
-
-      const message = HttpMessage.create(ctx.type)
-
       this.setState(ctx, 'message', message)
 
-      await this.dispatchMain[ctx.type](ctx, next)
+      if (ctx.mode === 'normal') {
+        if (campaign.hasFlag('verbose')) {
+          ctx.responseHeaders.merge({
+            'X-Famir-Campaign-Id': target.campaignId,
+            'X-Famir-Target-Id': target.targetId,
+            'X-Famir-Message-Id': message.id,
+          })
+        }
+      }
+
+      await next()
     })
 
     return this
@@ -144,37 +153,7 @@ export class SetupMirrorController extends BaseController {
     return this
   }
 
-  protected dispatchMain: ReverseDispatchContextType = {
-    normal: async (ctx, next) => {
-      const campaign = this.getState(ctx, 'campaign')
-      const target = this.getState(ctx, 'target')
-      const message = this.getState(ctx, 'message')
-
-      if (campaign.hasFlag('verbose')) {
-        ctx.responseHeaders.merge({
-          'X-Famir-Campaign-Id': target.campaignId,
-          'X-Famir-Target-Id': target.targetId,
-          'X-Famir-Message-Id': message.id,
-        })
-      }
-
-      await next()
-    },
-
-    websocket: async (ctx, next) => {
-      const target = this.getState(ctx, 'target')
-
-      if (!target.allowWebSockets) {
-        ctx.close()
-
-        return
-      }
-
-      await next()
-    },
-  }
-
-  protected parseRequestHeaders(ctx: HttpServerContext): [string, string] {
+  private parseRequestHeaders(ctx: HttpServerContext): [string, string] {
     const host = ctx.host
 
     if (!host) {

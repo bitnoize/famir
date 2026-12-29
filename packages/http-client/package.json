@@ -38,8 +38,10 @@
   },
   "homepage": "https://docs.fake-mirrors.net",
   "dependencies": {
-    "@famir/domain": "*",
     "@famir/common": "*",
-    "node-libcurl": "^5.1.2"
+    "@famir/domain": "*",
+    "@famir/http-tools": "*",
+    "impers": "^0.1.6",
+    "wreq-js": "^3.3.0"
   }
 }

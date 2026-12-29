@@ -1,14 +1,19 @@
+import type { Duplex, Readable, Writable } from 'node:stream'
+
+/**
+ * Variants of HTTP interactions.
+ *
+ * @category HttpProto
+ */
+export type HttpMode = 'normal' | 'websocket'
+
 /**
  * Available normal HTTP operation types.
  *
  * @category HttpProto
  * @internal
  */
-export const HTTP_TYPES_NORMAL = [
-  'normal-simple',
-  'normal-stream-request',
-  'normal-stream-response',
-] as const
+export const HTTP_TYPES_NORMAL = ['normal-simple', 'normal-stream'] as const
 
 /**
  * Available WebSocket HTTP operation types.
@@ -49,13 +54,28 @@ export const HTTP_METHODS = ['HEAD', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'O
 export type HttpMethod = (typeof HTTP_METHODS)[number]
 
 /**
+ * Available URL protocols.
+ *
+ * @category HttpProto
+ * @internal
+ */
+export const HTTP_URL_PROTOCOLS = ['http:', 'https:', 'ws:', 'wss:'] as const
+
+/**
+ * Union type of all URL protocols.
+ *
+ * @category HttpProto
+ */
+export type HttpUrlProtocol = (typeof HTTP_URL_PROTOCOLS)[number]
+
+/**
  * Components of a parsed HTTP URL.
  *
  * @category HttpProto
  */
 export interface HttpUrl {
   /** The URL protocol. */
-  protocol: string
+  protocol: HttpUrlProtocol
   /** The hostname of the URL. */
   hostname: string
   /** The port number. */
@@ -115,7 +135,7 @@ export type HttpJson = string | number | boolean | null | HttpJson[] | { [key: s
  *
  * @category HttpProto
  */
-export type HttpConnection = Record<string, number | string | null | undefined>
+export type HttpConnection = Record<string, unknown>
 
 /**
  * HTTP payload data.
@@ -194,3 +214,24 @@ export interface HttpSetCookie {
  * @category HttpProto
  */
 export type HttpSetCookies = Record<string, HttpSetCookie | undefined>
+
+/**
+ * HTTP readable stream.
+ *
+ * @category HttpProto
+ */
+export type HttpReadableStream = Readable
+
+/**
+ * HTTP writable stream.
+ *
+ * @category HttpProto
+ */
+export type HttpWritableStream = Writable
+
+/**
+ * HTTP duplex stream.
+ *
+ * @category HttpProto
+ */
+export type HttpDuplexStream = Duplex

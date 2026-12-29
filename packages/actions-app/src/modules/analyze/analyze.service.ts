@@ -1,7 +1,7 @@
 import { DIContainer } from '@famir/common'
 import {
   ConsumerError,
-  FullMessageModel,
+  FullMessageEntity,
   MESSAGE_REPOSITORY,
   MessageRepository,
   Storage,
@@ -47,7 +47,7 @@ export class AnalyzeService {
   /**
    * Reads a full message from the database.
    */
-  async readMessage(data: { campaignId: string; messageId: string }): Promise<FullMessageModel> {
+  async readMessage(data: { campaignId: string; messageId: string }): Promise<FullMessageEntity> {
     const message = await this.messageRepository.readFull(data.campaignId, data.messageId)
 
     if (!message) {
@@ -60,7 +60,7 @@ export class AnalyzeService {
   /**
    * Saves a processed message to storage.
    */
-  async saveMessage(message: FullMessageModel): Promise<void> {
+  async saveMessage(message: FullMessageEntity): Promise<void> {
     try {
       const basePath = [message.campaignId, message.sessionId, message.messageId].join('/')
 

@@ -1,31 +1,31 @@
 /**
- * Represents the proxy model.
+ * Represents the proxy entity.
  *
  * @category Proxy Repository
  */
-export class ProxyModel {
+export class ProxyEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends ProxyModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends ProxyEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Type guard to check if a model is enabled.
+   * Type guard to check if a entity is enabled.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is enabled, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is enabled, `false` otherwise.
    */
-  static isEnabled = <T extends ProxyModel>(model: T): model is T & { isEnabled: true } => {
-    return model.isEnabled
+  static isEnabled = <T extends ProxyEntity>(entity: T): entity is T & { isEnabled: true } => {
+    return entity.isEnabled
   }
 
   /**
-   * Creates a new proxy model instance.
+   * Creates a new proxy entity instance.
    *
    * @param campaignId - The ID of the campaign this proxy belongs to.
    * @param proxyId - The unique identifier for the proxy.
@@ -45,11 +45,11 @@ export class ProxyModel {
 }
 
 /**
- * Represents the enabled proxy model.
+ * Represents the enabled proxy entity.
  *
  * @category Proxy Repository
  */
-export interface EnabledProxyModel extends ProxyModel {
+export interface EnabledProxyEntity extends ProxyEntity {
   /** Guaranteed to be `true` for enabled proxies. */
   isEnabled: true
 }

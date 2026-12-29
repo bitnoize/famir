@@ -4,7 +4,7 @@ import {
   CampaignRepository,
   DatabaseError,
   LURE_REPOSITORY,
-  LureModel,
+  LureEntity,
   LureRepository,
   REDIRECTOR_REPOSITORY,
   RedirectorParams,
@@ -101,7 +101,7 @@ export class LureService {
   /**
    * Reads the lure by its ID.
    */
-  async read(data: { campaignId: string; lureId: string }): Promise<LureModel> {
+  async read(data: { campaignId: string; lureId: string }): Promise<LureEntity> {
     const lure = await this.lureRepository.read(data.campaignId, data.lureId)
 
     if (!lure) {
@@ -187,7 +187,7 @@ export class LureService {
   /**
    * Lists all lures for the campaign.
    */
-  async list(data: { campaignId: string }): Promise<LureModel[]> {
+  async list(data: { campaignId: string }): Promise<LureEntity[]> {
     const lures = await this.lureRepository.list(data.campaignId)
 
     if (!lures) {
@@ -235,10 +235,10 @@ export class LureService {
     }
 
     if (redirector.isLoose) {
-      return [target.mirrorUrl, lure.path].join('')
+      return [target.mirrorUrl('normal'), lure.path].join('')
     } else {
       return [
-        target.mirrorUrl,
+        target.mirrorUrl('normal'),
         lure.path,
         '?',
         randomName(),

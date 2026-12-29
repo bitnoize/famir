@@ -1,23 +1,23 @@
 import { RedirectorParams } from './redirector.js'
 
 /**
- * Represents the redirector model.
+ * Represents the redirector entity.
  *
  * @category Redirector Repository
  */
-export class RedirectorModel {
+export class RedirectorEntity {
   /**
-   * Type guard to filter out null models from a list.
+   * Type guard to filter out null entities from a list.
    *
-   * @param model - The model to check.
-   * @returns `true` if the model is not null, `false` otherwise.
+   * @param entity - The entity to check.
+   * @returns `true` if the entity is not null, `false` otherwise.
    */
-  static isNotNull = <T extends RedirectorModel>(model: T | null): model is T => {
-    return model != null
+  static isNotNull = <T extends RedirectorEntity>(entity: T | null): entity is T => {
+    return entity != null
   }
 
   /**
-   * Creates a new redirector model instance.
+   * Creates a new redirector entity instance.
    *
    * @param campaignId - The ID of the campaign this redirector belongs to.
    * @param redirectorId - The unique identifier for the redirector.

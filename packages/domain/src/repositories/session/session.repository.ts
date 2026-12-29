@@ -1,4 +1,4 @@
-import { SessionModel } from './session.model.js'
+import { SessionEntity } from './session.entity.js'
 
 /**
  * DI token for a session repository implementation.
@@ -22,22 +22,22 @@ export interface SessionRepository {
    * The session is automatically assigned to a random enabled proxy.
    *
    * @param campaignId - The ID of the campaign to create the session in.
-   * @returns The newly created session model.
+   * @returns The newly created session entity.
    * @throws DatabaseError If the campaign does not exist.
    * @throws DatabaseError If no enabled proxies are available.
    * @throws DatabaseError If the data validation fails.
    */
-  create(campaignId: string): Promise<SessionModel>
+  create(campaignId: string): Promise<SessionEntity>
 
   /**
    * Reads the session by its ID.
    *
    * @param campaignId - The ID of the campaign containing the session.
    * @param sessionId - The session ID to read.
-   * @returns The session model, or `null` if the session is not found.
+   * @returns The session entity, or `null` if the session is not found.
    * @throws DatabaseError If the data validation fails.
    */
-  read(campaignId: string, sessionId: string): Promise<SessionModel | null>
+  read(campaignId: string, sessionId: string): Promise<SessionEntity | null>
 
   /**
    * Authorizes the session by its ID.
@@ -46,14 +46,14 @@ export interface SessionRepository {
    *
    * @param campaignId - The ID of the campaign containing the session.
    * @param sessionId - The session ID to authorize.
-   * @returns The authorized session model.
+   * @returns The authorized session entity.
    * @throws DatabaseError If the campaign does not exist.
    * @throws DatabaseError If the session does not exist.
    * @throws DatabaseError If the session is revoked.
    * @throws DatabaseError If no enabled proxies are available.
    * @throws DatabaseError If the data validation fails.
    */
-  auth(campaignId: string, sessionId: string): Promise<SessionModel>
+  auth(campaignId: string, sessionId: string): Promise<SessionEntity>
 
   /**
    * Upgrades the session by its ID and secret.
@@ -90,8 +90,8 @@ export interface SessionRepository {
    * @param campaignId - The ID of the campaign to list sessions for.
    * @param offset - Offset on the number of records.
    * @param limit - Limit on the number of records.
-   * @returns The array of session models, or `null` if the campaign does not exist.
+   * @returns The array of session entities, or `null` if the campaign does not exist.
    * @throws DatabaseError If the data validation fails.
    */
-  list(campaignId: string, offset: number, limit: number): Promise<SessionModel[] | null>
+  list(campaignId: string, offset: number, limit: number): Promise<SessionEntity[] | null>
 }

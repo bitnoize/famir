@@ -135,17 +135,11 @@ export interface CampaignPresetTarget {
   mirrorSub: string
   mirrorPort: number
   label: string
-  connectTimeout: number
-  simpleTimeout: number
-  streamTimeout: number
-  headersSizeLimit: number
-  bodySizeLimit: number
   mainPage: string
   notFoundPage: string
   faviconIco: string
   robotsTxt: string
   sitemapXml: string
-  allowWebSockets: boolean
   isEnabled: boolean
 }
 
@@ -164,17 +158,11 @@ export interface RawCampaignPresetTarget {
   mirrorSub: string
   mirrorPort: number
   label?: string | null | undefined
-  connectTimeout?: number | null | undefined
-  simpleTimeout?: number | null | undefined
-  streamTimeout?: number | null | undefined
-  headersSizeLimit?: number | null | undefined
-  bodySizeLimit?: number | null | undefined
   mainPage?: string | null | undefined
   notFoundPage?: string | null | undefined
   faviconIco?: string | null | undefined
   robotsTxt?: string | null | undefined
   sitemapXml?: string | null | undefined
-  allowWebSockets?: boolean | null | undefined
   isEnabled?: boolean | null | undefined
 }
 
